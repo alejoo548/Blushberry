@@ -1,0 +1,536 @@
+<!-- @ts-nocheck -->
+<!-- eslint-disable -->
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Productos | Blushberry</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+
+    <!-- Dropify CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Dropify/0.2.2/css/dropify.min.css" />
+
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Cleave.js for input masks -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cleave.js/1.6.0/cleave.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        glass: 'rgba(255, 255, 255, 0.05)',
+                        glassHover: 'rgba(255, 255, 255, 0.1)',
+                        glassBorder: 'rgba(255, 255, 255, 0.1)',
+                        accent: '#d8a48f',
+                        pinkGlow: '#ff9a9e',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/carousel.css') }}">
+</head>
+
+<body class="flex h-screen overflow-hidden">
+
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 hidden md:flex flex-col glass-panel z-20 h-full border-r border-white/10">
+        <div class="p-8">
+            <h1 class="font-serif text-2xl font-bold tracking-wider text-center">BLUSHBERRY</h1>
+            <p class="text-center text-xs text-gray-400 mt-1 tracking-widest uppercase">Admin Panel</p>
+        </div>
+
+        <nav class="flex-1 px-4 space-y-2 overflow-y-auto">
+            <a href="{{ url_for('dashboard') }}"
+                class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Dashboard
+            </a>
+            <a href="{{ url_for('productos') }}"
+                class="nav-item active flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors group">
+                <i data-lucide="shopping-bag" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Productos
+            </a>
+            <a href="/admin/historial-ventas"
+                class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="package" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Historial Ventas
+            </a>
+            <a href="{{ url_for('carousel') }}"
+                class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="image" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Carrusel
+            </a>
+            <a href="{{ url_for('contenido') }}"
+                class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="file-text" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Contenido
+            </a>
+            <a href="{{ url_for('admin_mensajes') }}"
+                class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="message-circle" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Mensajes
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-white/10">
+            <a href="{{ url_for('logout') }}"
+                class="flex items-center px-4 py-2 text-sm text-gray-400 hover:text-red-300 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4 mr-3"></i>
+                Cerrar Sesión
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-full relative z-10 overflow-hidden">
+
+        <!-- HEADER -->
+        <header class="h-16 glass-panel border-b border-white/10 flex items-center justify-between px-6 md:px-10">
+            <div class="text-gray-400 text-sm">
+                <span class="text-white font-serif italic">{{ username }}</span> / Gestión de Productos
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <button class="text-gray-400 hover:text-white relative">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                </button>
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-400 to-purple-500 p-[1px]">
+                    <div
+                        class="w-full h-full rounded-full bg-[#0f0c29] flex items-center justify-center text-xs font-bold">
+                        {{ username[0].upper() }}
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENT (SCROLLABLE) -->
+        <div class="flex-1 overflow-y-auto p-6 md:p-10">
+
+            <!-- Título -->
+            <div class="mb-8">
+                <h2 class="text-3xl font-serif mb-2">Gestión de Productos</h2>
+                <p class="text-gray-400 text-sm">Administra el catálogo de productos de Blushberry</p>
+            </div>
+
+            <!-- Formulario -->
+            <div class="glass-panel rounded-xl p-8 mb-10">
+                <h3 class="text-xl font-serif mb-6">{% if producto %}Editar Producto{% else %}Agregar Nuevo Producto{% endif %}
+                </h3>
+
+                <form class="product-form"
+                    action="{% if producto %}{{ url_for('editar_producto', id_producto=producto.id) }}{% else %}{{ url_for('productos') }}{% endif %}"
+                    method="POST" enctype="multipart/form-data">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Nombre del Producto *</label>
+                            <input type="text" name="product-name" id="product-name"
+                                class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 transition"
+                                placeholder="Ej: Dior Forever Foundation" value="{{ producto.nombre if producto else '' }}"
+                                maxlength="100" required>
+                            <p class="text-xs text-gray-500 mt-1">Máximo 100 caracteres</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Precio *</label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">$</span>
+                                <input type="text" name="precio" id="precio"
+                                    class="w-full bg-white/5 border border-white/10 rounded-lg pl-8 pr-4 py-3 text-white focus:outline-none focus:border-pink-500 transition"
+                                    placeholder="0.00" value="{{ producto.precio if producto else '' }}" required>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">Máximo $10,000</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Marca *</label>
+                            <select name="marca" id="marca"
+                                class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 transition"
+                                required>
+                                <option value="">Seleccionar marca</option>
+                                {% for marca in marcas %}
+                                <option value="{{ marca.id }}" {% if producto and producto.marca_id == marca.id %}selected{% endif %}>
+                                    {{ marca.nombre }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Categoría *</label>
+                            <select name="categoria" id="categoria"
+                                class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 transition"
+                                required>
+                                <option value="">Seleccionar categoría</option>
+                                {% for categoria in categorias %}
+                                <option value="{{ categoria.id }}" {% if producto and producto.categoria_id == categoria.id %}selected{% endif %}>
+                                    {{ categoria.nombre }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Stock *</label>
+                            <input type="text" name="stock" id="stock"
+                                class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 transition"
+                                placeholder="0" value="{{ producto.stock if producto else '' }}" required>
+                            <p class="text-xs text-gray-500 mt-1">Unidades disponibles</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Descripción</label>
+                        <textarea name="product-description" id="product-description" rows="3"
+                            class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 transition resize-none"
+                            placeholder="Descripción del producto (opcional)"
+                            maxlength="500">{{ producto.descripcion if producto else '' }}</textarea>
+                        <p class="text-xs text-gray-500 mt-1">Máximo 500 caracteres</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Imagen del Producto</label>
+                            <input type="file" name="product-image" id="product-image" class="dropify" accept="image/*"
+                                data-allowed-file-extensions="jpg jpeg png gif" data-max-file-size="5M" {% if producto and
+                                producto.imagen_url %} data-default-file="{{ url_for('static', filename=producto.imagen_url) }}"
+                                {% endif %}>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Estado *</label>
+                            <select name="estado" id="estado"
+                                class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 transition"
+                                required>
+                                <option value="active" {% if not producto or producto.estado == 'active' %}selected{% endif %}>Activo</option>
+                                <option value="inactive" {% if producto and producto.estado == 'inactive' %}selected{% endif %}>Inactivo</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button type="submit"
+                            class="px-6 py-3 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-lg font-medium hover:opacity-90 transition">
+                            {% if producto %}Actualizar Producto{% else %}Agregar Producto{% endif %}
+                        </button>
+                        {% if producto %}
+                        <a href="{{ url_for('productos') }}"
+                            class="px-6 py-3 bg-white/5 border border-white/10 text-white rounded-lg font-medium hover:bg-white/10 transition">
+                            Cancelar
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <!-- Lista de Productos -->
+            <div class="glass-panel rounded-xl overflow-hidden">
+                <div class="p-6 border-b border-white/10">
+                    <h3 class="font-serif text-lg">Productos Existentes</h3>
+                </div>
+
+                {% if productos %}
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-white/5 border-b border-white/10">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Imagen</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Producto</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Vendedor</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Marca</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Categoría</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Precio</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Stock</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Estado</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/10">
+                            {% for item in productos %}
+                            <tr class="hover:bg-white/5 transition">
+                                <td class="px-6 py-4">
+                                    {% if item.imagen_url %}
+                                    <img src="{{ url_for('static', filename=item.imagen_url) }}" alt="{{ item.nombre }}"
+                                        class="w-16 h-16 object-cover rounded-lg">
+                                    {% else %}
+                                    <div class="w-16 h-16 bg-white/5 rounded-lg flex items-center justify-center">
+                                        <i data-lucide="image" class="w-6 h-6 text-gray-500"></i>
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-sm font-medium text-white">{{ item.nombre }}</div>
+                                    {% if item.descripcion %}
+                                    <div class="text-xs text-gray-400 mt-1 line-clamp-2">{{ item.descripcion }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-300">
+                                    {% if item.nombre_negocio %}
+                                    <span class="text-pink-300">{{ item.nombre_negocio }}</span>
+                                    {% else %}
+                                    <span class="text-gray-500 italic">Blushberry</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-300">{{ item.marca_nombre }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-300">{{ item.categoria_nombre }}</td>
+                                <td class="px-6 py-4 text-sm font-medium text-white">${{ "%.2f"|format(item.precio) }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-300">{{ item.stock }}</td>
+                                <td class="px-6 py-4">
+                                    {% if item.estado == 'active' %}
+                                    <span class="px-3 py-1 text-xs font-medium bg-green-500/20 text-green-300 rounded-full">Activo</span>
+                                    {% else %}
+                                    <span class="px-3 py-1 text-xs font-medium bg-gray-500/20 text-gray-300 rounded-full">Inactivo</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="flex gap-2 flex-wrap">
+                                        <a href="{{ url_for('editar_producto', id_producto=item.id) }}"
+                                            class="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-lg text-xs font-medium hover:bg-blue-500/30 transition">
+                                            Editar
+                                        </a>
+                                        <button onclick="abrirModalOferta({{ item.id }}, '{{ item.nombre }}', {{ item.precio }}, {{ item.descuento or 0 }}, '{{ item.fecha_inicio_oferta or '' }}', '{{ item.fecha_fin_oferta or '' }}')"
+                                            class="px-3 py-1 bg-orange-500/20 text-orange-300 rounded-lg text-xs font-medium hover:bg-orange-500/30 transition">
+                                            {% if item.descuento and item.descuento > 0 %}
+                                            🔥 Oferta {{ item.descuento }}%
+                                            {% else %}
+                                            💰 Oferta
+                                            {% endif %}
+                                        </button>
+                                        <button onclick="confirmDelete({{ item.id }})"
+                                            class="px-3 py-1 bg-red-500/20 text-red-300 rounded-lg text-xs font-medium hover:bg-red-500/30 transition">
+                                            Eliminar
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-12 text-center text-gray-400">
+                    <i data-lucide="shopping-bag" class="w-16 h-16 mx-auto mb-4 opacity-50"></i>
+                    <p>No hay productos registrados</p>
+                    <p class="text-sm mt-2">Agrega tu primer producto usando el formulario de arriba</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <footer class="mt-12 text-center text-xs text-gray-500">
+                &copy; 2025 Blushberry Admin. Todos los derechos reservados.
+            </footer>
+        </div>
+    </main>
+
+    <!-- Modal de Ofertas -->
+    <div id="modalOferta" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl max-w-md w-full p-6 relative">
+            <button onclick="cerrarModalOferta()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            
+            <h3 class="text-2xl font-serif mb-2">Gestionar Oferta</h3>
+            <p class="text-gray-400 text-sm mb-6" id="nombreProductoOferta"></p>
+            
+            <form id="formOferta" onsubmit="guardarOferta(event)">
+                <input type="hidden" id="productoIdOferta">
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Descuento (%)
+                    </label>
+                    <input type="number" id="descuentoOferta" min="0" max="100" 
+                           class="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-pink-500"
+                           placeholder="Ej: 25">
+                    <p class="text-xs text-gray-500 mt-1">0 = Sin oferta</p>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Fecha de Inicio
+                    </label>
+                    <input type="datetime-local" id="fechaInicioOferta" 
+                           class="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-pink-500">
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Fecha de Fin
+                    </label>
+                    <input type="datetime-local" id="fechaFinOferta" 
+                           class="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-pink-500">
+                </div>
+                
+                <div class="bg-pink-500/10 border border-pink-500/20 rounded-lg p-4 mb-6">
+                    <p class="text-sm text-pink-300">
+                        <strong>Precio Original:</strong> $<span id="precioOriginalOferta">0.00</span><br>
+                        <strong>Precio con Descuento:</strong> $<span id="precioConDescuentoOferta">0.00</span>
+                    </p>
+                </div>
+                
+                <div class="flex gap-3">
+                    <button type="button" onclick="cerrarModalOferta()" 
+                            class="flex-1 px-4 py-2 bg-white/5 hover:bg-white/10 rounded-lg transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" 
+                            class="flex-1 px-4 py-2 bg-gradient-to-r from-pink-500 to-purple-500 hover:opacity-90 rounded-lg transition font-medium">
+                        Guardar Oferta
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Dropify/0.2.2/js/dropify.min.js"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+    <!-- Pasar datos de Flask a JavaScript -->
+    <script>
+        {% if msg %}
+        window.productMessage = {
+            type: '{{ icon_type }}',
+            text: '{{ msg }}'
+        };
+        {% endif %}
+    </script>
+
+    <!-- Lógica de productos -->
+    <script src="{{ url_for('static', filename='js/productos.js') }}"></script>
+    
+    <!-- Lógica de ofertas -->
+    <script>
+        let precioOriginalProducto = 0;
+        
+        function abrirModalOferta(id, nombre, precio, descuento, fechaInicio, fechaFin) {
+            precioOriginalProducto = parseFloat(precio);
+            document.getElementById('productoIdOferta').value = id;
+            document.getElementById('nombreProductoOferta').textContent = nombre;
+            document.getElementById('descuentoOferta').value = descuento || 0;
+            document.getElementById('precioOriginalOferta').textContent = precio.toFixed(2);
+            
+            // Formatear fechas para datetime-local
+            if (fechaInicio && fechaInicio !== 'None') {
+                const fechaInicioObj = new Date(fechaInicio);
+                document.getElementById('fechaInicioOferta').value = fechaInicioObj.toISOString().slice(0, 16);
+            } else {
+                document.getElementById('fechaInicioOferta').value = '';
+            }
+            
+            if (fechaFin && fechaFin !== 'None') {
+                const fechaFinObj = new Date(fechaFin);
+                document.getElementById('fechaFinOferta').value = fechaFinObj.toISOString().slice(0, 16);
+            } else {
+                document.getElementById('fechaFinOferta').value = '';
+            }
+            
+            calcularPrecioConDescuento();
+            document.getElementById('modalOferta').classList.remove('hidden');
+        }
+        
+        function cerrarModalOferta() {
+            document.getElementById('modalOferta').classList.add('hidden');
+        }
+        
+        function calcularPrecioConDescuento() {
+            const descuento = parseFloat(document.getElementById('descuentoOferta').value) || 0;
+            const precioConDescuento = precioOriginalProducto * (1 - descuento / 100);
+            document.getElementById('precioConDescuentoOferta').textContent = precioConDescuento.toFixed(2);
+        }
+        
+        document.getElementById('descuentoOferta').addEventListener('input', calcularPrecioConDescuento);
+        
+        async function guardarOferta(event) {
+            event.preventDefault();
+            
+            const productoId = document.getElementById('productoIdOferta').value;
+            const descuento = document.getElementById('descuentoOferta').value;
+            const fechaInicio = document.getElementById('fechaInicioOferta').value;
+            const fechaFin = document.getElementById('fechaFinOferta').value;
+            
+            // Validaciones
+            if (descuento > 0 && (!fechaInicio || !fechaFin)) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Campos requeridos',
+                    text: 'Debes especificar fecha de inicio y fin para la oferta',
+                    confirmButtonColor: '#d8a48f'
+                });
+                return;
+            }
+            
+            try {
+                const formData = new FormData();
+                formData.append('descuento', descuento);
+                formData.append('fecha_inicio', fechaInicio);
+                formData.append('fecha_fin', fechaFin);
+                
+                const response = await fetch(`/productos/gestionar-oferta/${productoId}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Éxito!',
+                        text: data.message,
+                        confirmButtonColor: '#d8a48f'
+                    }).then(() => {
+                        location.reload();
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: data.message,
+                        confirmButtonColor: '#d8a48f'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Hubo un error al guardar la oferta',
+                    confirmButtonColor: '#d8a48f'
+                });
+            }
+        }
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLUSHBERRY | Configuración de Vendedor</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0f0c29;
+            background: linear-gradient(to right, #24243e, #302b63, #0f0c29);
+            color: white;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full glass-panel rounded-2xl p-8 shadow-2xl relative overflow-hidden">
+        <!-- Decoration -->
+        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-pink-500 to-purple-500"></div>
+        
+        <div class="text-center mb-8">
+            <h1 class="font-serif text-3xl font-bold mb-2">Bienvenido, Vendedor</h1>
+            <p class="text-gray-400 text-sm">Para comenzar a vender, necesitamos configurar tu perfil de negocio.</p>
+        </div>
+
+        <form action="{{ url_for('seller_setup') }}" method="POST" class="space-y-6">
+            
+            <div>
+                <label for="business_name" class="block text-sm font-medium text-gray-300 mb-2">Nombre de tu Negocio</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="store" class="h-5 w-5 text-gray-400"></i>
+                    </div>
+                    <input type="text" name="business_name" id="business_name" required
+                        class="block w-full pl-10 pr-3 py-3 bg-white/5 border border-white/10 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent text-white placeholder-gray-500 transition-all"
+                        placeholder="Ej. Glow Store">
+                </div>
+                <p class="mt-2 text-xs text-gray-500">Este nombre aparecerá en tus productos.</p>
+            </div>
+
+            <button type="submit" 
+                class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-500 transition-all transform hover:scale-[1.02]">
+                Comenzar a Vender
+            </button>
+        </form>
+        
+        <div class="mt-6 text-center">
+            <a href="{{ url_for('logout') }}" class="text-xs text-gray-500 hover:text-white transition-colors">Cancelar y cerrar sesión</a>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>

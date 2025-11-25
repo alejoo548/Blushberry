@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mensajes de Contacto | Blushberry</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        glass: 'rgba(255, 255, 255, 0.05)',
+                        glassHover: 'rgba(255, 255, 255, 0.1)',
+                        glassBorder: 'rgba(255, 255, 255, 0.1)',
+                        accent: '#d8a48f',
+                        pinkGlow: '#ff9a9e',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 hidden md:flex flex-col glass-panel z-20 h-full border-r border-white/10">
+        <div class="p-8">
+            <h1 class="font-serif text-2xl font-bold tracking-wider text-center">BLUSHBERRY</h1>
+            <p class="text-center text-xs text-gray-400 mt-1 tracking-widest uppercase">Admin Panel</p>
+        </div>
+
+        <nav class="flex-1 px-4 space-y-2 overflow-y-auto">
+            <a href="{{ url_for('dashboard') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Dashboard
+            </a>
+            <a href="{{ url_for('productos') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="shopping-bag" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Productos
+            </a>
+            <a href="/admin/historial-ventas" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="package" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Historial Ventas
+            </a>
+            <a href="{{ url_for('carousel') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="image" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Carrusel
+            </a>
+            <a href="{{ url_for('contenido') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="file-text" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Contenido
+            </a>
+            <a href="{{ url_for('admin_mensajes') }}" class="nav-item active flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors group">
+                <i data-lucide="message-circle" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Mensajes
+            </a>
+        </nav>
+
+        <div class="p-4 border-t border-white/10">
+            <a href="{{ url_for('logout') }}" class="flex items-center px-4 py-2 text-sm text-gray-400 hover:text-red-300 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4 mr-3"></i>
+                Cerrar Sesión
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-full relative z-10 overflow-hidden">
+        
+        <!-- HEADER -->
+        <header class="h-16 glass-panel border-b border-white/10 flex items-center justify-between px-6 md:px-10">
+            <div class="text-gray-400 text-sm">
+                <span class="text-white font-serif italic">{{ username }}</span> / Mensajes de Contacto
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <button class="text-gray-400 hover:text-white relative">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                </button>
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-400 to-purple-500 p-[1px]">
+                    <div class="w-full h-full rounded-full bg-[#0f0c29] flex items-center justify-center text-xs font-bold">
+                        {{ username[0].upper() }}
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENT (SCROLLABLE) -->
+        <div class="flex-1 overflow-y-auto p-6 md:p-10">
+            
+            <!-- Título -->
+            <div class="mb-8">
+                <h2 class="text-3xl font-serif mb-2">Mensajes de Contacto</h2>
+                <p class="text-gray-400 text-sm">Gestiona las consultas y problemas de tus clientes</p>
+            </div>
+
+            <!-- Filtros -->
+            <div class="flex gap-3 mb-6 overflow-x-auto pb-2">
+                <button class="filter-tab active px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap" data-filter="all">
+                    Todos ({{ mensajes|length }})
+                </button>
+                <button class="filter-tab px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap" data-filter="pendiente">
+                    Pendientes ({{ mensajes|selectattr('estado', 'equalto', 'pendiente')|list|length }})
+                </button>
+                <button class="filter-tab px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap" data-filter="respondido">
+                    Respondidos ({{ mensajes|selectattr('estado', 'equalto', 'respondido')|list|length }})
+                </button>
+                <button class="filter-tab px-4 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap" data-filter="cerrado">
+                    Cerrados ({{ mensajes|selectattr('estado', 'equalto', 'cerrado')|list|length }})
+                </button>
+            </div>
+
+            <!-- Lista de Mensajes -->
+            <div class="space-y-4" id="messages-list">
+                {% if mensajes %}
+                    {% for mensaje in mensajes %}
+                    <div class="glass-card rounded-xl p-6 message-card transition-all duration-300 hover:scale-[1.01]" data-estado="{{ mensaje.estado }}">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <h3 class="text-lg font-semibold">{{ mensaje.asunto }}</h3>
+                                    <span class="badge-{{ mensaje.estado }} px-3 py-1 rounded-full text-xs font-semibold">
+                                        {{ mensaje.estado|upper }}
+                                    </span>
+                                    <span class="badge-{{ mensaje.tipo_contacto }} px-3 py-1 rounded-full text-xs font-semibold">
+                                        {{ mensaje.tipo_contacto|upper }}
+                                    </span>
+                                </div>
+                                <div class="text-sm text-gray-400 space-y-1">
+                                    <p><strong>De:</strong> {{ mensaje.nombre }} ({{ mensaje.email }})</p>
+                                    <p><strong>Usuario:</strong> {{ mensaje.usuario_nombre or 'Anónimo' }}</p>
+                                    <p><strong>Fecha:</strong> {{ mensaje.fecha_envio.strftime('%d/%m/%Y %H:%M') }}</p>
+                                    {% if mensaje.tipo_contacto == 'vendedor' %}
+                                    <p><strong>Vendedor:</strong> {{ mensaje.nombre_negocio or mensaje.vendedor_nombre }}</p>
+                                    <p><strong>Pedido:</strong> #{{ mensaje.pedido_id }}</p>
+                                    {% endif %}
+                                    {% if mensaje.num_respuestas > 0 %}
+                                    <p><strong>Respuestas:</strong> {{ mensaje.num_respuestas }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/5 rounded-lg p-4 mb-4">
+                            <p class="text-sm text-gray-300">{{ mensaje.mensaje }}</p>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <a href="{{ url_for('responder_mensaje', mensaje_id=mensaje.id) }}" 
+                               class="px-4 py-2 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-lg text-sm font-medium hover:opacity-90 transition">
+                                Ver / Responder
+                            </a>
+                            <button onclick="eliminarMensaje({{ mensaje.id }})" 
+                                    class="px-4 py-2 bg-red-500/20 text-red-300 rounded-lg text-sm font-medium hover:bg-red-500/30 transition">
+                                Eliminar
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="glass-panel rounded-xl p-12 text-center">
+                    <i data-lucide="inbox" class="w-16 h-16 mx-auto mb-4 text-gray-600"></i>
+                    <h3 class="text-xl font-serif mb-2 text-gray-400">No hay mensajes</h3>
+                    <p class="text-sm text-gray-500">Los mensajes de contacto aparecerán aquí</p>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script>
+        lucide.createIcons();
+
+        // Filtros
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.filter-tab').forEach(t => {
+                    t.classList.remove('active', 'bg-gradient-to-r', 'from-pink-500', 'to-purple-500', 'text-white');
+                    t.classList.add('bg-white/5', 'text-gray-400');
+                });
+                
+                this.classList.add('active', 'bg-gradient-to-r', 'from-pink-500', 'to-purple-500', 'text-white');
+                this.classList.remove('bg-white/5', 'text-gray-400');
+                
+                const filter = this.getAttribute('data-filter');
+                const cards = document.querySelectorAll('.message-card');
+                
+                cards.forEach(card => {
+                    if (filter === 'all' || card.getAttribute('data-estado') === filter) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // Inicializar filtro activo
+        document.querySelector('.filter-tab.active').classList.add('bg-gradient-to-r', 'from-pink-500', 'to-purple-500', 'text-white');
+        document.querySelectorAll('.filter-tab:not(.active)').forEach(tab => {
+            tab.classList.add('bg-white/5', 'text-gray-400');
+        });
+
+        // Eliminar mensaje
+        function eliminarMensaje(mensajeId) {
+            Swal.fire({
+                title: '¿Estás seguro?',
+                text: "Esta acción no se puede deshacer",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d8a48f',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(`/eliminar_mensaje/${mensajeId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: '¡Eliminado!',
+                                text: 'El mensaje ha sido eliminado exitosamente.',
+                                confirmButtonColor: '#d8a48f'
+                            }).then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: data.message,
+                                confirmButtonColor: '#d8a48f'
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Ocurrió un error al eliminar el mensaje.',
+                            confirmButtonColor: '#d8a48f'
+                        });
+                        console.error('Error:', error);
+                    });
+                }
+            });
+        }
+    </script>
+
+    <style>
+        .badge-pendiente {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+        }
+        .badge-respondido {
+            background: rgba(40, 167, 69, 0.2);
+            color: #28a745;
+        }
+        .badge-cerrado {
+            background: rgba(108, 117, 125, 0.2);
+            color: #6c757d;
+        }
+        .badge-admin {
+            background: rgba(23, 162, 184, 0.2);
+            color: #17a2b8;
+        }
+        .badge-vendedor {
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
+        }
+    </style>
+</body>
+</html>

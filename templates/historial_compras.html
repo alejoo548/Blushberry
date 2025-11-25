@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Compras | Blushberry</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="antialiased">
+    <canvas id="bg-canvas"></canvas>
+
+    <nav class="fixed w-full z-40 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="/" class="brand-logo text-3xl font-bold tracking-wider text-white drop-shadow-lg">Blushberry</a>
+            
+            <div class="hidden md:flex space-x-8 text-sm font-light tracking-widest uppercase">
+                <a href="/" class="hover:text-pink-200 transition-colors">Inicio</a>
+                <a href="/coleccion" class="hover:text-pink-200 transition-colors">Catálogo</a>
+            </div>
+
+            <div class="flex items-center space-x-6">
+                <div class="hidden md:flex items-center space-x-4 text-sm border-r border-white/20 pr-6 mr-2 relative">
+                    <button onclick="toggleUserMenu()" class="hover:text-pink-200 transition flex items-center space-x-2">
+                        <span>Hola, {{ username }}</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div id="user-menu" class="hidden absolute top-full right-0 mt-2 w-48 glass-panel rounded-lg shadow-lg py-2 z-50">
+                        <a href="/historial-compras" class="block px-4 py-2 text-sm hover:bg-white/10 transition">📦 Mis Compras</a>
+                        <a href="/contacto" class="block px-4 py-2 text-sm hover:bg-white/10 transition">💬 Contacto</a>
+                        <a href="/logout" class="block px-4 py-2 text-sm hover:bg-white/10 transition">Salir</a>
+                    </div>
+                </div>
+                <button class="hover:text-pink-200 transition" onclick="window.location.href='/coleccion'">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <section class="pt-32 pb-20 px-6 relative z-10 min-h-screen">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-12 reveal">
+                <span class="uppercase tracking-[0.5em] text-xs mb-4 block text-pink-200">Tu historial</span>
+                <h1 class="text-4xl md:text-6xl mb-4 font-serif">
+                    Mis <i class="text-pink-300">Compras</i>
+                </h1>
+                <p class="text-gray-300 font-light">Revisa tus pedidos y su estado</p>
+            </div>
+
+            {% if pedidos %}
+                <div class="space-y-6">
+                    {% for pedido in pedidos %}
+                    <div class="glass-panel p-6 md:p-8 rounded-2xl reveal">
+                        <!-- Header del pedido -->
+                        <div class="flex flex-wrap justify-between items-start mb-6 pb-4 border-b border-white/10">
+                            <div>
+                                <h3 class="text-2xl font-serif mb-2">Pedido #{{ pedido.id }}</h3>
+                                <p class="text-sm text-gray-400">{{ pedido.fecha_creacion.strftime('%d de %B, %Y a las %I:%M %p') }}</p>
+                            </div>
+                            <div class="text-right">
+                                {% if pedido.estado_pedido == 'pagado' %}
+                                <span class="inline-block px-4 py-2 bg-green-500/20 text-green-400 rounded-full text-sm font-semibold">
+                                    ✓ Pagado
+                                </span>
+                                {% elif pedido.estado_pedido == 'cancelado' %}
+                                <span class="inline-block px-4 py-2 bg-red-500/20 text-red-400 rounded-full text-sm font-semibold">
+                                    ✕ Cancelado
+                                </span>
+                                {% elif pedido.estado_pedido == 'enviado' %}
+                                <span class="inline-block px-4 py-2 bg-blue-500/20 text-blue-400 rounded-full text-sm font-semibold">
+                                    🚚 Enviado
+                                </span>
+                                {% elif pedido.estado_pedido == 'entregado' %}
+                                <span class="inline-block px-4 py-2 bg-purple-500/20 text-purple-400 rounded-full text-sm font-semibold">
+                                    📦 Entregado
+                                </span>
+                                {% else %}
+                                <span class="inline-block px-4 py-2 bg-yellow-500/20 text-yellow-400 rounded-full text-sm font-semibold">
+                                    ⏳ {{ pedido.estado_pedido.capitalize() }}
+                                </span>
+                                {% endif %}
+                                <p class="text-xs text-gray-500 mt-2">{{ pedido.metodo_pago }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Items del pedido -->
+                        <div class="space-y-4 mb-6">
+                            {% for item in pedido.productos %}
+                            <div class="flex items-center gap-4 p-4 bg-white/5 rounded-lg">
+                                {% if item.imagen_url %}
+                                <img src="/static/{{ item.imagen_url }}" alt="{{ item.nombre_producto }}" 
+                                     class="w-16 h-16 object-cover rounded-lg">
+                                {% else %}
+                                <div class="w-16 h-16 bg-white/10 rounded-lg flex items-center justify-center">
+                                    <span class="text-2xl">💄</span>
+                                </div>
+                                {% endif %}
+                                <div class="flex-1">
+                                    <h4 class="font-semibold">{{ item.nombre_producto }}</h4>
+                                    <p class="text-sm text-gray-400">Cantidad: {{ item.cantidad }} × ${{ "%.2f"|format(item.precio_unitario) }}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold text-lg">${{ "%.2f"|format(item.subtotal) }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Footer del pedido -->
+                        <div class="flex flex-wrap justify-between items-center pt-4 border-t border-white/10">
+                            <div>
+                                {% if pedido.puede_cancelar %}
+                                <button onclick="cancelarPedido({{ pedido.id }})" 
+                                        class="px-6 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-full text-sm font-semibold transition">
+                                    Cancelar Pedido
+                                </button>
+                                <p class="text-xs text-gray-500 mt-2">
+                                    Puedes cancelar en las próximas {{ 5 - pedido.horas_transcurridas }} horas
+                                </p>
+                                {% elif pedido.estado_pedido == 'pagado' %}
+                                <p class="text-xs text-gray-500">
+                                    ⏰ Tiempo de cancelación expirado
+                                </p>
+                                {% endif %}
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-gray-400 mb-1">Total</p>
+                                <p class="text-3xl font-serif text-pink-300">${{ "%.2f"|format(pedido.total) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="glass-panel p-12 rounded-2xl text-center reveal">
+                    <div class="text-6xl mb-4">🛍️</div>
+                    <h3 class="text-2xl font-serif mb-4">No tienes compras aún</h3>
+                    <p class="text-gray-400 mb-8">Explora nuestro catálogo y encuentra productos increíbles</p>
+                    <a href="/coleccion" 
+                       class="inline-block px-8 py-3 btn-glow text-black rounded-full font-semibold transition">
+                        Ir a Comprar
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <footer class="py-12 border-t border-white/10 relative z-10 bg-black/40">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <p class="text-gray-400 text-sm">© 2025 Blushberry. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+    <script>
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('user-menu');
+            const button = event.target.closest('button[onclick="toggleUserMenu()"]');
+            if (!button && !menu.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        function cancelarPedido(pedidoId) {
+            Swal.fire({
+                title: '¿Cancelar pedido?',
+                text: "Esta acción no se puede deshacer",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Sí, cancelar',
+                cancelButtonText: 'No, mantener'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch(`/cancelar-pedido/${pedidoId}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: '¡Cancelado!',
+                                text: data.message,
+                                confirmButtonColor: '#d8a48f'
+                            }).then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: data.message,
+                                confirmButtonColor: '#d8a48f'
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Hubo un problema al cancelar el pedido',
+                            confirmButtonColor: '#d8a48f'
+                        });
+                    });
+                }
+            });
+        }
+    </script>
+</body>
+</html>

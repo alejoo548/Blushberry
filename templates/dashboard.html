@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLUSHBERRY | Dashboard</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configuración personalizada -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        glass: 'rgba(255, 255, 255, 0.05)',
+                        glassHover: 'rgba(255, 255, 255, 0.1)',
+                        glassBorder: 'rgba(255, 255, 255, 0.1)',
+                        accent: '#d8a48f',
+                        pinkGlow: '#ff9a9e',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 hidden md:flex flex-col glass-panel z-20 h-full border-r border-white/10">
+        <div class="p-8">
+            <h1 class="font-serif text-2xl font-bold tracking-wider text-center">BLUSHBERRY</h1>
+            <p class="text-center text-xs text-gray-400 mt-1 tracking-widest uppercase">Admin Panel</p>
+        </div>
+
+        <nav class="flex-1 px-4 space-y-2 overflow-y-auto">
+            <a href="{{ url_for('dashboard') }}" class="nav-item active flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors group">
+                <i data-lucide="layout-dashboard" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Dashboard
+            </a>
+            <a href="{{ url_for('productos') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="shopping-bag" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Productos
+            </a>
+
+            <a href="/admin/historial-ventas" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="package" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Historial Ventas
+            </a>
+            <a href="{{ url_for('carousel') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="image" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Carrusel
+            </a>
+            <a href="{{ url_for('contenido') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="file-text" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Contenido
+            </a>
+            <a href="{{ url_for('admin_mensajes') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors group">
+                <i data-lucide="message-circle" class="w-5 h-5 mr-3 group-hover:text-pink-300"></i>
+                Mensajes
+            </a>
+
+        </nav>
+
+        <div class="p-4 border-t border-white/10">
+            <a href="{{ url_for('logout') }}" class="flex items-center px-4 py-2 text-sm text-gray-400 hover:text-red-300 transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4 mr-3"></i>
+                Cerrar Sesión
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-full relative z-10 overflow-hidden">
+        
+        <!-- HEADER MOBILE/DESKTOP -->
+        <header class="h-16 glass-panel border-b border-white/10 flex items-center justify-between px-6 md:px-10">
+            <button class="md:hidden text-gray-300">
+                <i data-lucide="menu"></i>
+            </button>
+            
+            <div class="hidden md:block text-gray-400 text-sm">
+                Bienvenida, <span class="text-white font-serif italic">{{ username }}</span>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <button class="text-gray-400 hover:text-white relative">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                </button>
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-400 to-purple-500 p-[1px]">
+                    <div class="w-full h-full rounded-full bg-[#0f0c29] flex items-center justify-center text-xs font-bold">
+                        {{ username[0].upper() if username else 'A' }}
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD CONTENT (SCROLLABLE) -->
+        <div class="flex-1 overflow-y-auto p-6 md:p-10 scroll-smooth">
+            
+            <!-- Welcome -->
+            <div class="mb-8">
+                <h2 class="text-3xl font-serif mb-2">Hola, {{ username }}</h2>
+                <p class="text-gray-400 text-sm">Estado de tu imperio de belleza hoy.</p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+                <!-- Stat Card 1 -->
+                <div class="glass-card p-6 rounded-xl flex flex-col justify-between h-32">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-400 text-xs uppercase tracking-wider">Ventas Totales</p>
+                            <h3 class="text-2xl font-bold mt-1">${{ "%.2f"|format(stats.ventas_totales or 0) if stats else "$0.00" }}</h3>
+                        </div>
+                        <div class="p-2 bg-green-500/10 rounded-lg text-green-400">
+                            <i data-lucide="trending-up" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <a href="/admin/historial-ventas" class="text-xs text-green-400 hover:text-green-300 flex items-center mt-2 transition">
+                        Ver historial →
+                    </a>
+                </div>
+
+                <!-- Stat Card 2 -->
+                <div class="glass-card p-6 rounded-xl flex flex-col justify-between h-32">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-400 text-xs uppercase tracking-wider">Pedidos</p>
+                            <h3 class="text-2xl font-bold mt-1">{{ stats.total_pedidos or 0 if stats else 0 }}</h3>
+                        </div>
+                        <div class="p-2 bg-purple-500/10 rounded-lg text-purple-400">
+                            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <span class="text-xs text-purple-400 flex items-center mt-2">
+                        {{ stats.pedidos_hoy or 0 if stats else 0 }} nuevos hoy
+                    </span>
+                </div>
+
+                <!-- Stat Card 3 -->
+                <div class="glass-card p-6 rounded-xl flex flex-col justify-between h-32">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-400 text-xs uppercase tracking-wider">Clientes</p>
+                            <h3 class="text-2xl font-bold mt-1">{{ clientes.total or 0 if clientes else 0 }}</h3>
+                        </div>
+                        <div class="p-2 bg-blue-500/10 rounded-lg text-blue-400">
+                            <i data-lucide="users" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <span class="text-xs text-gray-500 flex items-center mt-2">
+                        Usuarios registrados
+                    </span>
+                </div>
+
+                <!-- Stat Card 4 -->
+                <div class="glass-card p-6 rounded-xl flex flex-col justify-between h-32 {% if stock_bajo and stock_bajo.total > 0 %}bg-gradient-to-br from-pink-500/20 to-purple-500/20 border-pink-500/30{% endif %}">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="{% if stock_bajo and stock_bajo.total > 0 %}text-pink-200{% else %}text-gray-400{% endif %} text-xs uppercase tracking-wider">Stock Bajo</p>
+                            <h3 class="text-2xl font-bold mt-1 text-white">{{ stock_bajo.total or 0 if stock_bajo else 0 }}</h3>
+                        </div>
+                        <div class="p-2 bg-pink-500/20 rounded-lg text-pink-300 {% if stock_bajo and stock_bajo.total > 0 %}animate-pulse{% endif %}">
+                            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <span class="text-xs {% if stock_bajo and stock_bajo.total > 0 %}text-pink-200/70{% else %}text-gray-500{% endif %} mt-2">
+                        {% if stock_bajo and stock_bajo.total > 0 %}Requiere atención{% else %}Todo bien{% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Recent Orders Table -->
+            <div class="glass-panel rounded-xl overflow-hidden mb-10">
+                <div class="p-6 border-b border-white/10 flex justify-between items-center">
+                    <h3 class="font-serif text-lg">Pedidos Recientes</h3>
+                    <a href="/admin/historial-ventas" class="text-xs text-pink-300 hover:text-white transition">Ver todos</a>
+                </div>
+                <div class="overflow-x-auto">
+                    {% if pedidos_recientes %}
+                    <table class="w-full text-left glass-table">
+                        <thead>
+                            <tr>
+                                <th class="p-4 font-normal">ID Orden</th>
+                                <th class="p-4 font-normal">Cliente</th>
+                                <th class="p-4 font-normal">Producto Principal</th>
+                                <th class="p-4 font-normal">Fecha</th>
+                                <th class="p-4 font-normal">Total</th>
+                                <th class="p-4 font-normal">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm text-gray-300">
+                            {% for pedido in pedidos_recientes %}
+                            <tr class="border-b border-white/5 transition hover:bg-white/5">
+                                <td class="p-4">#{{ pedido.id }}</td>
+                                <td class="p-4 flex items-center">
+                                    <div class="w-6 h-6 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 mr-2 flex items-center justify-center text-xs font-bold">
+                                        {{ pedido.cliente_nombre[0].upper() if pedido.cliente_nombre else '?' }}
+                                    </div>
+                                    {{ pedido.cliente_nombre }}
+                                </td>
+                                <td class="p-4">{{ pedido.producto_principal }}</td>
+                                <td class="p-4">{{ pedido.fecha_creacion.strftime('%d %b, %Y') }}</td>
+                                <td class="p-4 font-bold text-white">${{ "%.2f"|format(pedido.total) }}</td>
+                                <td class="p-4">
+                                    {% if pedido.estado_pedido == 'pagado' %}
+                                    <span class="px-2 py-1 rounded-full text-xs bg-green-500/20 text-green-300">Pagado</span>
+                                    {% elif pedido.estado_pedido == 'cancelado' %}
+                                    <span class="px-2 py-1 rounded-full text-xs bg-red-500/20 text-red-300">Cancelado</span>
+                                    {% elif pedido.estado_pedido == 'enviado' %}
+                                    <span class="px-2 py-1 rounded-full text-xs bg-blue-500/20 text-blue-300">Enviado</span>
+                                    {% elif pedido.estado_pedido == 'entregado' %}
+                                    <span class="px-2 py-1 rounded-full text-xs bg-purple-500/20 text-purple-300">Entregado</span>
+                                    {% else %}
+                                    <span class="px-2 py-1 rounded-full text-xs bg-yellow-500/20 text-yellow-300">{{ pedido.estado_pedido.capitalize() }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="p-12 text-center text-gray-400">
+                        <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-4 opacity-50"></i>
+                        <p>No hay pedidos recientes</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Actions Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Add Product -->
+                <a href="{{ url_for('productos') }}" class="glass-card p-6 rounded-xl relative group cursor-pointer overflow-hidden block">
+                    <div class="absolute inset-0 bg-gradient-to-r from-pink-600/20 to-purple-600/20 opacity-0 group-hover:opacity-100 transition duration-500"></div>
+                    <div class="relative z-10">
+                        <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center mb-4 text-pink-300">
+                            <i data-lucide="plus"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Añadir Nuevo Producto</h3>
+                        <p class="text-sm text-gray-400 mt-1">Sube imágenes, descripción y precio.</p>
+                    </div>
+                </a>
+
+                <!-- Export Report -->
+                <a href="/admin/descargar-reporte" class="glass-card p-6 rounded-xl relative group cursor-pointer overflow-hidden block">
+                    <div class="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-cyan-600/20 opacity-0 group-hover:opacity-100 transition duration-500"></div>
+                    <div class="relative z-10">
+                        <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center mb-4 text-blue-300">
+                            <i data-lucide="download"></i>
+                        </div>
+                        <h3 class="font-bold text-lg">Descargar Reporte PDF</h3>
+                        <p class="text-sm text-gray-400 mt-1">Descarga el reporte de ventas y métricas.</p>
+                    </div>
+                </a>
+            </div>
+
+            <footer class="mt-12 text-center text-xs text-gray-500">
+                &copy; 2025 Blushberry Admin. Todos los derechos reservados.
+            </footer>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

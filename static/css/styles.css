@@ -1,0 +1,326 @@
+body {
+    margin: 0;
+    overflow-x: hidden;
+    background-color: #0f0c29;
+    color: white;
+}
+
+#bg-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    background: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+}
+
+.glass-panel {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+}
+
+.glass-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(10px);
+    color: #1a1a1a;
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.27), box-shadow 0.4s ease;
+}
+
+.glass-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+
+.input-glass {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    transition: all 0.3s ease;
+}
+
+.input-glass:focus {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: #d8a48f;
+    outline: none;
+}
+
+.input-glass::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+h1,
+h2,
+h3,
+.brand-logo {
+    font-family: 'Playfair Display', serif;
+}
+
+.reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 1s ease-out;
+}
+
+.reveal.active {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.btn-glow {
+    background: linear-gradient(45deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-glow::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transition: 0.5s;
+}
+
+.btn-glow:hover::before {
+    left: 100%;
+}
+
+.modal {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.modal.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
+    transform: scale(0.95);
+    transition: transform 0.3s ease;
+}
+
+.modal.active .modal-content {
+    transform: scale(1);
+}
+
+.botanical-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1.5s ease-in-out;
+}
+
+.botanical-slide.active {
+    opacity: 1;
+}
+
+.botanical-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.05);
+    transition: transform 6s ease-in-out;
+}
+
+.botanical-slide.active img {
+    transform: scale(1);
+}
+
+#cf-birthdate-register {
+    color: white !important;
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+#cf-birthdate-register::placeholder {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.flatpickr-input[readonly] {
+    color: white !important;
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    cursor: pointer !important;
+}
+
+.flatpickr-day.selected {
+    background: #d8a48f !important;
+    border-color: #d8a48f !important;
+}
+
+.brand-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.brand-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    transition: 0.5s;
+}
+
+.brand-card:hover::before {
+    left: 100%;
+}
+
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Product Modal Styles */
+#product-modal {
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+#product-modal-content {
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+}
+
+#product-quantity::-webkit-inner-spin-button,
+#product-quantity::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+#product-quantity {
+    -moz-appearance: textfield;
+}
+
+/* Smooth scrollbar for modal */
+#product-modal-content::-webkit-scrollbar {
+    width: 8px;
+}
+
+#product-modal-content::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 10px;
+}
+
+#product-modal-content::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 10px;
+}
+
+#product-modal-content::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+/* Footer Improvements */
+footer a {
+    transition: all 0.3s ease;
+}
+
+footer a:hover {
+    transform: translateX(5px);
+}
+
+/* Social Media Icons Hover Effects */
+footer .group:hover svg {
+    transform: scale(1.1);
+}
+
+/* Newsletter Form */
+footer form input:focus {
+    box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.1);
+}
+
+/* Ofertas Section Styles */
+#ofertas {
+    position: relative;
+}
+
+#ofertas::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at 20% 50%, rgba(236, 72, 153, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.1) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+/* Nuevas Entradas Badge Animation */
+@keyframes pulse-glow {
+    0%, 100% {
+        box-shadow: 0 0 10px rgba(236, 72, 153, 0.5);
+    }
+    50% {
+        box-shadow: 0 0 20px rgba(236, 72, 153, 0.8);
+    }
+}
+
+.glass-card .absolute.bg-pink-500 {
+    animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Responsive Footer Adjustments */
+@media (max-width: 768px) {
+    footer .grid {
+        gap: 2rem;
+    }
+    
+    footer h3 {
+        font-size: 1.5rem;
+    }
+    
+    footer .flex.gap-3 {
+        justify-content: center;
+    }
+}
+
+/* Smooth Scroll for Anchor Links */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Offer Card Special Effects */
+.glass-card:has(.bg-gradient-to-r.from-red-500) {
+    border: 2px solid rgba(236, 72, 153, 0.2);
+}
+
+.glass-card:has(.bg-gradient-to-r.from-red-500):hover {
+    border-color: rgba(236, 72, 153, 0.5);
+    box-shadow: 0 20px 60px rgba(236, 72, 153, 0.3);
+}
+
+/* Loading Animation for Product Grids */
+@keyframes shimmer {
+    0% {
+        background-position: -1000px 0;
+    }
+    100% {
+        background-position: 1000px 0;
+    }
+}
+
+.loading-skeleton {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite;
+}

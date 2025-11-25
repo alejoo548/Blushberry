@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Ventas | {{ nombre_negocio }}</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="antialiased">
+    <canvas id="bg-canvas"></canvas>
+
+    <nav class="fixed w-full z-40 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="/seller/dashboard" class="brand-logo text-3xl font-bold tracking-wider text-white drop-shadow-lg">{{ nombre_negocio }}</a>
+            
+            <div class="hidden md:flex space-x-8 text-sm font-light tracking-widest uppercase">
+                <a href="/seller/dashboard" class="hover:text-pink-200 transition-colors">Dashboard</a>
+                <a href="/vendedor/historial-ventas" class="text-pink-300">Ventas</a>
+            </div>
+
+            <div class="flex items-center space-x-6">
+                <span class="text-sm">Hola, {{ username }}</span>
+                <a href="/logout" class="px-4 py-2 border border-white/40 rounded-full hover:bg-white hover:text-black transition text-sm">
+                    Salir
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="pt-32 pb-20 px-6 relative z-10 min-h-screen">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header con estadísticas -->
+            <div class="mb-12 reveal">
+                <h1 class="text-4xl md:text-6xl mb-8 font-serif text-center">
+                    Historial de <i class="text-pink-300">Ventas</i>
+                </h1>
+                
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="glass-panel p-6 rounded-xl text-center">
+                        <div class="text-4xl mb-2">📦</div>
+                        <div class="text-3xl font-bold text-pink-300">{{ stats.total_ventas or 0 }}</div>
+                        <div class="text-sm text-gray-400 mt-1">Total Ventas</div>
+                    </div>
+                    
+                    <div class="glass-panel p-6 rounded-xl text-center">
+                        <div class="text-4xl mb-2">💰</div>
+                        <div class="text-3xl font-bold text-green-400">${{ "%.2f"|format(stats.ingresos_totales or 0) }}</div>
+                        <div class="text-sm text-gray-400 mt-1">Ingresos Totales</div>
+                    </div>
+                    
+                    <div class="glass-panel p-6 rounded-xl text-center">
+                        <div class="text-4xl mb-2">✅</div>
+                        <div class="text-3xl font-bold text-blue-400">{{ stats.ventas_pagadas or 0 }}</div>
+                        <div class="text-sm text-gray-400 mt-1">Pagadas</div>
+                    </div>
+                    
+                    <div class="glass-panel p-6 rounded-xl text-center">
+                        <div class="text-4xl mb-2">❌</div>
+                        <div class="text-3xl font-bold text-red-400">{{ stats.ventas_canceladas or 0 }}</div>
+                        <div class="text-sm text-gray-400 mt-1">Canceladas</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lista de ventas -->
+            {% if ventas %}
+                <div class="space-y-6">
+                    {% for venta in ventas %}
+                    <div class="glass-panel p-6 md:p-8 rounded-2xl reveal">
+                        <!-- Header de la venta -->
+                        <div class="flex flex-wrap justify-between items-start mb-6 pb-4 border-b border-white/10">
+                            <div>
+                                <h3 class="text-2xl font-serif mb-2">Pedido #{{ venta.id }}</h3>
+                                <p class="text-sm text-gray-400">{{ venta.fecha_creacion.strftime('%d de %B, %Y a las %I:%M %p') }}</p>
+                                <p class="text-sm text-gray-300 mt-1">Cliente: {{ venta.cliente_nombre }}</p>
+                            </div>
+                            <div class="text-right">
+                                {% if venta.estado_pedido == 'pagado' %}
+                                <span class="inline-block px-4 py-2 bg-green-500/20 text-green-400 rounded-full text-sm font-semibold">
+                                    ✓ Pagado
+                                </span>
+                                {% elif venta.estado_pedido == 'cancelado' %}
+                                <span class="inline-block px-4 py-2 bg-red-500/20 text-red-400 rounded-full text-sm font-semibold">
+                                    ✕ Cancelado
+                                </span>
+                                {% elif venta.estado_pedido == 'enviado' %}
+                                <span class="inline-block px-4 py-2 bg-blue-500/20 text-blue-400 rounded-full text-sm font-semibold">
+                                    🚚 Enviado
+                                </span>
+                                {% elif venta.estado_pedido == 'entregado' %}
+                                <span class="inline-block px-4 py-2 bg-purple-500/20 text-purple-400 rounded-full text-sm font-semibold">
+                                    📦 Entregado
+                                </span>
+                                {% else %}
+                                <span class="inline-block px-4 py-2 bg-yellow-500/20 text-yellow-400 rounded-full text-sm font-semibold">
+                                    ⏳ {{ venta.estado_pedido.capitalize() }}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Items vendidos -->
+                        <div class="space-y-4 mb-6">
+                            {% for item in venta.productos %}
+                            <div class="flex items-center gap-4 p-4 bg-white/5 rounded-lg">
+                                {% if item.imagen_url %}
+                                <img src="/static/{{ item.imagen_url }}" alt="{{ item.nombre_producto }}" 
+                                     class="w-16 h-16 object-cover rounded-lg">
+                                {% else %}
+                                <div class="w-16 h-16 bg-white/10 rounded-lg flex items-center justify-center">
+                                    <span class="text-2xl">💄</span>
+                                </div>
+                                {% endif %}
+                                <div class="flex-1">
+                                    <h4 class="font-semibold">{{ item.nombre_producto }}</h4>
+                                    <p class="text-sm text-gray-400">Cantidad: {{ item.cantidad }} × ${{ "%.2f"|format(item.precio_unitario) }}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold text-lg">${{ "%.2f"|format(item.subtotal) }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Total -->
+                        <div class="flex justify-end pt-4 border-t border-white/10">
+                            <div class="text-right">
+                                <p class="text-sm text-gray-400 mb-1">Total de tus productos</p>
+                                <p class="text-3xl font-serif text-pink-300">${{ "%.2f"|format(venta.total_vendedor) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="glass-panel p-12 rounded-2xl text-center reveal">
+                    <div class="text-6xl mb-4">📊</div>
+                    <h3 class="text-2xl font-serif mb-4">No tienes ventas aún</h3>
+                    <p class="text-gray-400 mb-8">Tus productos aparecerán aquí cuando los clientes realicen compras</p>
+                    <a href="/seller/dashboard" 
+                       class="inline-block px-8 py-3 btn-glow text-black rounded-full font-semibold transition">
+                        Volver al Dashboard
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <footer class="py-12 border-t border-white/10 relative z-10 bg-black/40">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <p class="text-gray-400 text-sm">© 2025 {{ nombre_negocio }}. Powered by Blushberry.</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+</body>
+</html>

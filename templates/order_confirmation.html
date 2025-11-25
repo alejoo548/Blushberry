@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmación de Pedido | Blushberry</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        glass: 'rgba(255, 255, 255, 0.1)',
+                        glassBorder: 'rgba(255, 255, 255, 0.2)',
+                        darkText: '#1a1a1a',
+                        accent: '#d8a48f',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="antialiased">
+    <canvas id="bg-canvas"></canvas>
+
+    <nav class="fixed w-full z-40 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="/" class="brand-logo text-3xl font-bold tracking-wider text-white drop-shadow-lg">Blushberry</a>
+            
+            <div class="hidden md:flex space-x-8 text-sm font-light tracking-widest uppercase">
+                <a href="/" class="hover:text-pink-200 transition-colors">Inicio</a>
+                <a href="/coleccion" class="hover:text-pink-200 transition-colors">Catálogo</a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="pt-32 pb-20 px-6 relative z-10 min-h-screen">
+        <div class="max-w-4xl mx-auto">
+            <!-- Success Icon -->
+            <div class="text-center mb-12 reveal">
+                <div class="inline-block p-6 bg-green-500/20 rounded-full mb-6">
+                    <svg class="w-16 h-16 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <h1 class="text-4xl md:text-6xl mb-4 font-serif">
+                    ¡Pedido <i class="text-green-400">Confirmado</i>!
+                </h1>
+                <p class="text-gray-300 font-light">Gracias por tu compra en Blushberry</p>
+            </div>
+
+            <!-- Order Details -->
+            <div class="glass-panel p-8 md:p-12 rounded-2xl reveal mb-8">
+                <h2 class="text-2xl font-serif mb-6">Detalles del Pedido</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div>
+                        <p class="text-sm text-gray-400 mb-1">Número de Orden</p>
+                        <p class="text-lg font-semibold">#{{ order.id }}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-400 mb-1">Fecha</p>
+                        <p class="text-lg">{{ order.fecha_creacion.strftime('%d/%m/%Y %I:%M %p') }}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-400 mb-1">Estado</p>
+                        <span class="inline-block px-3 py-1 bg-green-500/20 text-green-400 rounded-full text-sm">
+                            {{ order.estado_pedido.capitalize() }}
+                        </span>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-400 mb-1">Método de Pago</p>
+                        <p class="text-lg">{{ order.metodo_pago }}</p>
+                    </div>
+                    <div class="md:col-span-2">
+                        <p class="text-sm text-gray-400 mb-1">ID de Transacción PayPal</p>
+                        <p class="text-xs font-mono break-all">{{ order.paypal_order_id }}</p>
+                    </div>
+                </div>
+
+                <!-- Order Items -->
+                <div class="border-t border-white/10 pt-6">
+                    <h3 class="text-xl font-serif mb-4">Productos</h3>
+                    <div class="space-y-4">
+                        {% for item in order_items %}
+                        <div class="flex items-center gap-4 p-4 bg-white/5 rounded-lg">
+                            {% if item.imagen %}
+                            <img src="/static/{{ item.imagen }}" alt="{{ item.nombre_producto }}" 
+                                 class="w-20 h-20 object-cover rounded-lg">
+                            {% else %}
+                            <div class="w-20 h-20 bg-white/10 rounded-lg flex items-center justify-center">
+                                <span class="text-2xl">💄</span>
+                            </div>
+                            {% endif %}
+                            <div class="flex-1">
+                                <h4 class="font-semibold">{{ item.nombre_producto }}</h4>
+                                <p class="text-sm text-gray-400">Cantidad: {{ item.cantidad }}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-semibold">${{ "%.2f"|format(item.subtotal) }}</p>
+                                <p class="text-sm text-gray-400">${{ "%.2f"|format(item.precio_unitario) }} c/u</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Total -->
+                <div class="border-t border-white/10 mt-6 pt-6">
+                    <div class="flex justify-between text-2xl font-bold">
+                        <span>Total Pagado</span>
+                        <span class="text-pink-300">${{ "%.2f"|format(order.total) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Email Confirmation Notice -->
+            <div class="glass-panel p-6 rounded-xl reveal text-center">
+                <p class="text-gray-300">
+                    📧 Hemos enviado una confirmación a <strong>{{ order.email }}</strong>
+                </p>
+                <p class="text-sm text-gray-400 mt-2">
+                    Si no recibes el email, revisa tu carpeta de spam
+                </p>
+                <p class="text-xs text-gray-500 mt-3">
+                    Gracias por tu compra, {{ order.username }}
+                </p>
+            </div>
+
+            <!-- Actions -->
+            <div class="text-center mt-8 space-x-4">
+                <a href="/coleccion" 
+                   class="inline-block px-8 py-3 bg-white/10 hover:bg-white/20 rounded-full font-semibold transition">
+                    Seguir Comprando
+                </a>
+                <a href="/" 
+                   class="inline-block px-8 py-3 btn-glow text-black rounded-full font-semibold transition">
+                    Volver al Inicio
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-12 border-t border-white/10 relative z-10 bg-black/40">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <p class="text-gray-400 text-sm">© 2025 Blushberry. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+    <script>
+        // Limpiar el carrito del localStorage después de una compra exitosa
+        document.addEventListener('DOMContentLoaded', function() {
+            localStorage.removeItem('blushberry_cart');
+            
+            // Si existe el objeto Cart, también limpiarlo
+            if (typeof Cart !== 'undefined') {
+                Cart.items = [];
+                Cart.updateUI();
+            }
+            
+            // Actualizar el contador del carrito en el navbar
+            const cartCount = document.getElementById('cart-count');
+            if (cartCount) {
+                cartCount.innerText = '0';
+                cartCount.style.opacity = '0';
+            }
+        });
+    </script>
+</body>
+</html>

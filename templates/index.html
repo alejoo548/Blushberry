@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Blushberry | Belleza Etérea</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_red.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        glass: 'rgba(255, 255, 255, 0.1)',
+                        glassBorder: 'rgba(255, 255, 255, 0.2)',
+                        darkText: '#1a1a1a',
+                        accent: '#d8a48f',
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'fade-in': 'fadeIn 1s ease-in-out',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="antialiased" {% if logged_in %}data-logged-in="true"{% endif %}>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <nav class="fixed w-full z-40 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="/" class="brand-logo text-3xl font-bold tracking-wider text-white drop-shadow-lg">Blushberry</a>
+
+            <div class="hidden md:flex space-x-8 text-sm font-light tracking-widest uppercase">
+                <a href="/coleccion" class="hover:text-pink-200 transition-colors">Catalogo</a>
+                <a href="#nuevas-entradas" class="hover:text-pink-200 transition-colors">Nuevas Entradas</a>
+                <a href="#ofertas" class="hover:text-pink-200 transition-colors">Ofertas</a>
+            </div>
+
+            <div class="flex items-center space-x-6">
+                {% if logged_in %}
+                <div class="hidden md:flex items-center space-x-4 text-sm border-r border-white/20 pr-6 mr-2 relative">
+                    <button onclick="toggleUserMenu()" class="hover:text-pink-200 transition flex items-center space-x-2">
+                        <span>Hola, {{ username }}</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div id="user-menu" class="hidden absolute top-full right-0 mt-2 w-48 glass-panel rounded-lg shadow-lg py-2 z-50">
+                        <a href="/historial-compras" class="block px-4 py-2 text-sm hover:bg-white/10 transition">📦 Mis Compras</a>
+                        <a href="{{ url_for('contacto') }}" class="block px-4 py-2 text-sm hover:bg-white/10 transition">💬 Contacto</a>
+                        <a href="/logout" class="block px-4 py-2 text-sm hover:bg-white/10 transition">Salir</a>
+                    </div>
+                </div>
+                {% else %}
+                <div class="hidden md:flex items-center space-x-4 text-sm border-r border-white/20 pr-6 mr-2">
+                    <button onclick="openModal('login')" class="hover:text-pink-200 transition">Log In</button>
+                    <button onclick="openModal('register')"
+                        class="px-4 py-1.5 border border-white/40 rounded-full hover:bg-white hover:text-black transition">Sign
+                        Up</button>
+                </div>
+                {% endif %}
+                <button class="hover:text-pink-200 transition relative" onclick="toggleCart()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                    <span id="cart-count"
+                        class="absolute -top-2 -right-2 bg-pink-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full opacity-0 transition-opacity">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <header class="relative min-h-screen flex items-center justify-center text-center px-4">
+        <div class="glass-panel p-10 md:p-20 rounded-2xl max-w-4xl mx-auto animate-float">
+            <span class="uppercase tracking-[0.5em] text-xs md:text-sm mb-4 block text-pink-200">
+                {{ contenido.get('hero_subtitle', {}).get('titulo', 'Redefiniendo la Cosmética') }}
+            </span>
+            <h1 class="text-5xl md:text-8xl mb-6 leading-tight">
+                {{ contenido.get('hero', {}).get('titulo', 'Revela tu') }} <br>
+                <i class="text-pink-300">{{ contenido.get('hero', {}).get('subtitulo', 'Esencia Real') }}</i>
+            </h1>
+            <p class="text-lg md:text-xl font-light mb-10 text-gray-200 max-w-2xl mx-auto">
+                {{ contenido.get('hero', {}).get('descripcion', 'Cuidado de la piel formulado con la alquimia de la naturaleza y la precisión de la ciencia.') }}
+            </p>
+            <a href="/coleccion"
+                class="btn-glow text-gray-900 px-8 py-4 rounded-full font-bold uppercase tracking-wider shadow-lg inline-block transform hover:scale-105 transition-transform">
+                Explorar Colección
+            </a>
+        </div>
+        <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 13l5 5 5-5M7 6l5 5 5-5" />
+            </svg>
+        </div>
+    </header>
+
+    <section id="coleccion" class="py-24 px-6 relative z-10">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-16 reveal">
+                <div>
+                    <h2 class="text-4xl md:text-5xl mb-2">
+                        {{ contenido.get('coleccion_titulo', {}).get('titulo', 'Los Esenciales') }}
+                    </h2>
+                    <p class="text-gray-300 font-light">
+                        {{ contenido.get('coleccion_titulo', {}).get('subtitulo', 'Curados para iluminar tu rutina.') }}
+                    </p>
+                </div>
+                <a href="/coleccion"
+                    class="text-pink-300 border-b border-pink-300 pb-1 hover:text-white hover:border-white transition mt-4 md:mt-0">Ver
+                    todo el catálogo</a>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8" id="product-grid"></div>
+            
+            <script>
+                // Inject seller info into dynamic grid if possible, or handle via JS. 
+                // Since product-grid is empty here and likely populated by JS, we need to check the JS file.
+                // But wait, the user request implies we should see it.
+                // Let's check if there is server-side rendering for this grid or if it's purely JS.
+                // The template has `id="product-grid"`.
+            </script>
+        </div>
+    </section>
+
+    <section id="nuevas-entradas" class="py-24 px-6 relative z-10">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16 reveal">
+                <h2 class="text-4xl md:text-5xl mb-4">
+                    Nuevas <i class="text-pink-300">Entradas</i>
+                </h2>
+                <p class="text-gray-300 font-light">Los productos más recientes de nuestra colección</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="nuevas-entradas-grid"></div>
+        </div>
+    </section>
+
+    <section id="ofertas" class="py-24 px-6 bg-gradient-to-b from-pink-900/10 to-purple-900/10 relative z-10">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16 reveal">
+                <span class="inline-block px-4 py-2 bg-pink-500/20 text-pink-300 rounded-full text-sm font-semibold mb-4">
+                    🔥 OFERTAS ESPECIALES
+                </span>
+                <h2 class="text-4xl md:text-5xl mb-4">
+                    Descuentos <i class="text-pink-300">Exclusivos</i>
+                </h2>
+                <p class="text-gray-300 font-light">Aprovecha estas ofertas por tiempo limitado</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="ofertas-grid"></div>
+        </div>
+    </section>
+
+    <section id="filosofia" class="py-24 px-6 bg-black/30 backdrop-blur-sm relative overflow-hidden">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <div class="order-2 md:order-1 reveal h-[500px] relative rounded-lg overflow-hidden shadow-2xl group"
+                id="botanical-slider">
+                {% if slides %}
+                    {% for slide in slides %}
+                    <div class="botanical-slide {% if loop.first %}active{% endif %}">
+                        <img src="{{ url_for('static', filename=slide.imagen_url) }}"
+                            alt="{{ slide.titulo }}">
+                        <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/80 to-transparent">
+                            <h3 class="text-2xl font-serif text-white mb-2">{{ slide.titulo }}</h3>
+                            <p class="text-gray-200 text-sm">{{ slide.subtitulo }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <!-- Fallback a imágenes estáticas si no hay slides -->
+                    <div class="botanical-slide active">
+                        <img src="https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
+                            alt="Textura crema">
+                    </div>
+                    <div class="botanical-slide">
+                        <img src="https://images.unsplash.com/photo-1518531933037-9a82bf55bd4d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
+                            alt="Hojas botánicas">
+                    </div>
+                    <div class="botanical-slide">
+                        <img src="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
+                            alt="Esencia líquida">
+                    </div>
+                {% endif %}
+                <div class="absolute inset-0 bg-black/20"></div>
+                <div class="absolute inset-0 border border-white/10 rounded-lg pointer-events-none"></div>
+            </div>
+
+            <div class="order-1 md:order-2 reveal">
+                <h2 class="text-4xl md:text-6xl mb-6">
+                    {{ contenido.get('filosofia', {}).get('titulo', 'Ciencia Botánica') }}
+                </h2>
+                <p class="text-lg text-gray-300 mb-6 leading-relaxed">
+                    {{ contenido.get('filosofia', {}).get('descripcion', 'No creemos en cubrir imperfecciones, sino en nutrir la vitalidad de tu piel. Una fusión perfecta entre la sabiduría ancestral de las plantas y la innovación dermatológica moderna.') }}
+                </p>
+                <ul class="space-y-4 font-light text-gray-300">
+                    <li class="flex items-center"><span class="w-2 h-2 bg-pink-400 rounded-full mr-3"></span>Cruelty Free & Vegano</li>
+                    <li class="flex items-center"><span class="w-2 h-2 bg-pink-400 rounded-full mr-3"></span>Ingredientes de origen sostenible</li>
+                    <li class="flex items-center"><span class="w-2 h-2 bg-pink-400 rounded-full mr-3"></span>Extractos puros concentrados</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-16 md:py-20 border-t border-white/10 relative z-10 bg-black/40">
+        <div class="max-w-7xl mx-auto px-6">
+            <!-- Main Footer Content -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12 mb-12">
+                <!-- Brand Section -->
+                <div class="lg:col-span-2">
+                    <h3 class="text-3xl md:text-4xl font-bold mb-4 font-serif">Blushberry</h3>
+                    <p class="text-gray-400 max-w-sm mb-6 text-sm md:text-base leading-relaxed">
+                        Elevando el estándar de la belleza consciente. Productos de alta calidad para tu cuidado personal.
+                    </p>
+                    
+                    <!-- Social Media Icons -->
+                    <div class="flex flex-wrap gap-3 mb-6">
+                        <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"
+                            class="group w-11 h-11 rounded-full border border-white/20 flex items-center justify-center hover:bg-gradient-to-br hover:from-purple-500 hover:to-pink-500 hover:border-transparent transition-all duration-300 transform hover:scale-110">
+                            <svg class="w-5 h-5 group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                            </svg>
+                        </a>
+                        <a href="https://facebook.com" target="_blank" rel="noopener noreferrer"
+                            class="group w-11 h-11 rounded-full border border-white/20 flex items-center justify-center hover:bg-blue-600 hover:border-transparent transition-all duration-300 transform hover:scale-110">
+                            <svg class="w-5 h-5 group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                            </svg>
+                        </a>
+                        <a href="https://twitter.com" target="_blank" rel="noopener noreferrer"
+                            class="group w-11 h-11 rounded-full border border-white/20 flex items-center justify-center hover:bg-sky-500 hover:border-transparent transition-all duration-300 transform hover:scale-110">
+                            <svg class="w-5 h-5 group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/>
+                            </svg>
+                        </a>
+                        <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer"
+                            class="group w-11 h-11 rounded-full border border-white/20 flex items-center justify-center hover:bg-black hover:border-transparent transition-all duration-300 transform hover:scale-110">
+                            <svg class="w-5 h-5 group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.33 6.33 0 005 20.1a6.34 6.34 0 0010.86-4.43v-7a8.16 8.16 0 004.77 1.52v-3.4a4.85 4.85 0 01-1-.1z"/>
+                            </svg>
+                        </a>
+                        <a href="https://youtube.com" target="_blank" rel="noopener noreferrer"
+                            class="group w-11 h-11 rounded-full border border-white/20 flex items-center justify-center hover:bg-red-600 hover:border-transparent transition-all duration-300 transform hover:scale-110">
+                            <svg class="w-5 h-5 group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                            </svg>
+                        </a>
+                        <a href="https://pinterest.com" target="_blank" rel="noopener noreferrer"
+                            class="group w-11 h-11 rounded-full border border-white/20 flex items-center justify-center hover:bg-red-700 hover:border-transparent transition-all duration-300 transform hover:scale-110">
+                            <svg class="w-5 h-5 group-hover:text-white transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z"/>
+                            </svg>
+                        </a>
+                    </div>
+                    
+                    <!-- Newsletter -->
+                    <div class="mt-6">
+                        <h4 class="text-sm font-semibold mb-3 uppercase tracking-wider">Suscríbete a nuestro newsletter</h4>
+                        <form class="flex flex-col sm:flex-row gap-2">
+                            <input type="email" placeholder="tu@email.com" 
+                                class="flex-1 px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition text-sm">
+                            <button type="submit" 
+                                class="px-6 py-2 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-lg font-medium hover:opacity-90 transition text-sm whitespace-nowrap">
+                                Suscribirse
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Quick Links -->
+                <div>
+                    <h4 class="font-bold uppercase tracking-widest text-sm mb-6">Explorar</h4>
+                    <ul class="space-y-3 text-gray-400 text-sm">
+                        <li><a href="/coleccion" class="hover:text-pink-300 transition-colors flex items-center group">
+                            <span class="mr-2 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                            Catálogo Completo
+                        </a></li>
+                        <li><a href="#nuevas-entradas" class="hover:text-pink-300 transition-colors flex items-center group">
+                            <span class="mr-2 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                            Nuevas Entradas
+                        </a></li>
+                        <li><a href="#ofertas" class="hover:text-pink-300 transition-colors flex items-center group">
+                            <span class="mr-2 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                            Ofertas
+                        </a></li>
+                        <li><a href="{{ url_for('contacto') }}" class="hover:text-pink-300 transition-colors flex items-center group">
+                            <span class="mr-2 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                            Contacto
+                        </a></li>
+                    </ul>
+                </div>
+                
+                <!-- Legal & Support -->
+                <div>
+                    <h4 class="font-bold uppercase tracking-widest text-sm mb-6">Soporte</h4>
+                    <ul class="space-y-3 text-gray-400 text-sm">
+                        <li><a href="#" class="hover:text-pink-300 transition-colors flex items-center group">
+                            <span class="mr-2 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                            Política de Privacidad
+                        </a></li>
+                        <li><a href="#" class="hover:text-pink-300 transition-colors flex items-center group">
+                            <span class="mr-2 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                            Términos y Condiciones
+                        </a></li>
+                        <li><a href="#" class="hover:text-pink-300 transition-colors flex items-center group">
+                            <span class="mr-2 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                            Envíos y Devoluciones
+                        </a></li>
+                        <li><a href="#" class="hover:text-pink-300 transition-colors flex items-center group">
+                            <span class="mr-2 opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                            Preguntas Frecuentes
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Bottom Bar -->
+            <div class="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-500">
+                <p class="text-center md:text-left">© 2025 Blushberry. Todos los derechos reservados.</p>
+                <div class="flex flex-wrap justify-center gap-4 text-xs">
+                    <span class="flex items-center gap-1">
+                        <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        Cruelty Free
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        100% Vegano
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        Sostenible
+                    </span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div id="cart-drawer"
+        class="fixed inset-y-0 right-0 w-full md:w-96 bg-white/95 backdrop-blur-xl shadow-2xl transform translate-x-full transition-transform duration-300 z-50 p-6 text-gray-900">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-2xl font-serif font-bold">Tu Bolsa</h2>
+            <button onclick="toggleCart()" class="text-gray-500 hover:text-black">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div id="cart-items" class="flex-1 overflow-y-auto h-[60vh] space-y-4">
+            <div class="text-center text-gray-400 mt-10">Tu bolsa está vacía.</div>
+        </div>
+        <div class="absolute bottom-0 left-0 w-full p-6 border-t border-gray-200 bg-white/50">
+            <div class="flex justify-between mb-4 font-bold text-lg"><span>Total</span><span
+                    id="cart-total">$0.00</span></div>
+            <button onclick="goToCheckout()"
+                class="block w-full bg-black text-white py-4 rounded-full font-bold hover:bg-gray-800 transition text-center">Checkout</button>
+        </div>
+    </div>
+
+    <div id="modal-overlay" onclick="closeAllModals()"
+        class="fixed inset-0 bg-black/60 z-50 hidden backdrop-blur-sm transition-opacity flex items-center justify-center p-4 modal">
+
+        <div id="login-modal"
+            class="glass-panel p-8 rounded-2xl max-w-md w-full hidden modal-content text-center relative"
+            onclick="event.stopPropagation()">
+            <button onclick="closeAllModals()" class="absolute top-4 right-4 text-white/50 hover:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            <h2 class="text-3xl font-serif mb-2">Bienvenida</h2>
+            <p class="text-sm text-gray-300 mb-8">Inicia sesión para continuar tu ritual.</p>
+            <form id="login-form" class="space-y-6 text-left" onsubmit="handleLogin(event)">
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Usuario</label>
+                    <input type="text" id="login-username" name="username"
+                        class="w-full input-glass px-4 py-3 rounded-lg" placeholder="usuario123" required>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Contraseña</label>
+                    <input type="password" id="login-password" name="password"
+                        class="w-full input-glass px-4 py-3 rounded-lg" placeholder="••••••••" required>
+                </div>
+                <div class="flex justify-end">
+                    <button type="button" onclick="switchModal('recovery')" class="text-xs text-pink-300 hover:text-white transition-colors">
+                        ¿Olvidaste tu contraseña?
+                    </button>
+                </div>
+                <button type="submit"
+                    class="w-full btn-glow text-black font-bold py-3 rounded-lg mt-4">Ingresar</button>
+            </form>
+            
+            <div class="relative my-6">
+                <div class="absolute inset-0 flex items-center">
+                    <div class="w-full border-t border-white/20"></div>
+                </div>
+                <div class="relative flex justify-center text-xs uppercase">
+                    <span class="bg-[#0f0c29] px-2 text-gray-400">O continúa con</span>
+                </div>
+            </div>
+            
+            <a href="/login/google" class="w-full flex items-center justify-center gap-3 px-4 py-3 bg-white text-gray-800 rounded-lg font-medium hover:bg-gray-100 transition-all shadow-lg">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M19.9895 10.1871C19.9895 9.36767 19.9214 8.76973 19.7742 8.14966H10.1992V11.848H15.8195C15.7062 12.7671 15.0943 14.1512 13.7346 15.0813L13.7155 15.2051L16.7429 17.4969L16.9527 17.5174C18.879 15.7789 19.9895 13.221 19.9895 10.1871Z" fill="#4285F4"/>
+                    <path d="M10.1993 19.9313C12.9527 19.9313 15.2643 19.0454 16.9527 17.5174L13.7346 15.0813C12.8734 15.6682 11.7176 16.0779 10.1993 16.0779C7.50243 16.0779 5.21352 14.3395 4.39759 11.9366L4.27799 11.9466L1.13003 14.3273L1.08887 14.4391C2.76588 17.6945 6.21061 19.9313 10.1993 19.9313Z" fill="#34A853"/>
+                    <path d="M4.39748 11.9366C4.18219 11.3166 4.05759 10.6521 4.05759 9.96565C4.05759 9.27909 4.18219 8.61473 4.38615 7.99466L4.38045 7.8626L1.19304 5.44366L1.08875 5.49214C0.397576 6.84305 0.000976562 8.36008 0.000976562 9.96565C0.000976562 11.5712 0.397576 13.0882 1.08875 14.4391L4.39748 11.9366Z" fill="#FBBC05"/>
+                    <path d="M10.1993 3.85336C12.1142 3.85336 13.406 4.66168 14.1425 5.33717L17.0207 2.59107C15.253 0.985496 12.9527 0 10.1993 0C6.2106 0 2.76588 2.23672 1.08887 5.49214L4.38626 7.99466C5.21352 5.59183 7.50242 3.85336 10.1993 3.85336Z" fill="#EB4335"/>
+                </svg>
+                Sign in with Google
+            </a>
+            
+            <p class="mt-6 text-sm text-gray-400">¿No tienes cuenta? <button onclick="switchModal('register')"
+                    class="text-pink-300 hover:text-white underline underline-offset-2">Regístrate</button></p>
+        </div>
+
+        <div id="register-modal"
+            class="glass-panel p-8 rounded-2xl max-w-2xl w-full hidden modal-content text-center relative overflow-y-auto max-h-[90vh]"
+            onclick="event.stopPropagation()">
+            <button onclick="closeAllModals()" class="absolute top-4 right-4 text-white/50 hover:text-white z-10">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            <h2 class="text-3xl font-serif mb-2">Únete a Lumina</h2>
+            <p class="text-sm text-gray-300 mb-8">Beneficios exclusivos y acceso anticipado.</p>
+            <form id="register-form" class="space-y-4 text-left" onsubmit="handleRegister(event)">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Nombre</label>
+                        <input type="text" id="cf-name" name="name" class="w-full input-glass px-4 py-3 rounded-lg"
+                            placeholder="Maria..." required maxlength="50">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Apellido</label>
+                        <input type="text" id="cf-lastname" name="lastname"
+                            class="w-full input-glass px-4 py-3 rounded-lg" placeholder="García..." required
+                            maxlength="50">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Fecha de Nacimiento</label>
+                    <input type="text" id="cf-birthdate-register" name="birthdate"
+                        class="w-full input-glass px-4 py-3 rounded-lg" placeholder="MM/DD/YYYY" required
+                        autocomplete="off">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Usuario</label>
+                    <input type="text" id="cf-username" name="username" class="w-full input-glass px-4 py-3 rounded-lg"
+                        placeholder="usuario123" required maxlength="25">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Email</label>
+                    <input type="email" id="cf-email" name="email" class="w-full input-glass px-4 py-3 rounded-lg"
+                        placeholder="tu@email.com" required maxlength="100">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Contraseña</label>
+                    <input type="password" id="cf-password" name="password"
+                        class="w-full input-glass px-4 py-3 rounded-lg" placeholder="••••••••" required
+                        pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$"
+                        title="Debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número.">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Confirmar
+                        Contraseña</label>
+                    <input type="password" id="cf-confirm-password" name="confirm-password"
+                        class="w-full input-glass px-4 py-3 rounded-lg" placeholder="••••••••" required>
+                </div>
+                <div class="flex justify-center py-2">
+                    <div class="g-recaptcha" data-sitekey="{{ recaptcha_site_key }}"></div>
+                </div>
+                <button type="submit" class="w-full btn-glow text-black font-bold py-3 rounded-lg mt-4">Crear
+                    Cuenta</button>
+            </form>
+            <p class="mt-6 text-sm text-gray-400">¿Ya tienes cuenta? <button onclick="switchModal('login')"
+                    class="text-pink-300 hover:text-white underline underline-offset-2">Inicia Sesión</button></p>
+        </div>
+
+        <div id="recovery-modal"
+            class="glass-panel p-8 rounded-2xl max-w-md w-full hidden modal-content text-center relative"
+            onclick="event.stopPropagation()">
+            <button onclick="closeAllModals()" class="absolute top-4 right-4 text-white/50 hover:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            <div class="mb-6">
+                <div class="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-pink-400 to-pink-600 rounded-full flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </div>
+                <h2 class="text-3xl font-serif mb-2">Recuperar Contraseña</h2>
+                <p class="text-sm text-gray-300 mb-8">Ingresa tu nombre de usuario y te enviaremos un enlace para restablecer tu contraseña.</p>
+            </div>
+            <form id="recovery-form" class="space-y-6 text-left" onsubmit="handleRecovery(event)">
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Usuario</label>
+                    <input type="text" id="recovery-username" name="username"
+                        class="w-full input-glass px-4 py-3 rounded-lg" placeholder="usuario123" required>
+                </div>
+                <button type="submit"
+                    class="w-full btn-glow text-black font-bold py-3 rounded-lg mt-4">Enviar Enlace</button>
+            </form>
+            <p class="mt-6 text-sm text-gray-400">¿Recordaste tu contraseña? <button onclick="switchModal('login')"
+                    class="text-pink-300 hover:text-white underline underline-offset-2">Inicia Sesión</button></p>
+        </div>
+    </div>
+
+    <div id="overlay" onclick="toggleCart()"
+        class="fixed inset-0 bg-black/50 z-40 hidden backdrop-blur-sm transition-opacity"></div>
+
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    
+    <script src="{{ url_for('static', filename='js/modals.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/products.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/footer.js') }}"></script>
+    
+    <script>
+        // Toggle user menu
+        function toggleUserMenu() {
+            console.log('toggleUserMenu called');
+            const menu = document.getElementById('user-menu');
+            if (menu) {
+                console.log('Menu found, toggling');
+                menu.classList.toggle('hidden');
+            } else {
+                console.error('Menu not found!');
+            }
+        }
+
+        // Close menu when clicking outside
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('user-menu');
+            if (!menu) return;
+            
+            const button = event.target.closest('button[onclick="toggleUserMenu()"]');
+            if (!button && !menu.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+        
+        // Debug: Check if user is logged in
+        console.log('User menu script loaded');
+        const userMenu = document.getElementById('user-menu');
+        console.log('User menu element:', userMenu);
+    </script>
+</body>
+
+</html>

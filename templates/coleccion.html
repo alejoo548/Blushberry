@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Colección | Blushberry</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        glass: 'rgba(255, 255, 255, 0.1)',
+                        glassBorder: 'rgba(255, 255, 255, 0.2)',
+                        darkText: '#1a1a1a',
+                        accent: '#d8a48f',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="antialiased" {% if logged_in %}data-logged-in="true"{% endif %}>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <nav class="fixed w-full z-40 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="/" class="brand-logo text-3xl font-bold tracking-wider text-white drop-shadow-lg">Blushberry</a>
+
+            <div class="hidden md:flex space-x-8 text-sm font-light tracking-widest uppercase">
+                <a href="/" class="hover:text-pink-200 transition-colors">Inicio</a>
+                <a href="/coleccion" class="text-pink-300 transition-colors">Catálogo</a>
+                <a href="/#filosofia" class="hover:text-pink-200 transition-colors">Nuevas Entradas</a>
+                <a href="/#testimonios" class="hover:text-pink-200 transition-colors">Ofertas</a>
+            </div>
+
+            <div class="flex items-center space-x-6">
+                {% if logged_in %}
+                <div class="hidden md:flex items-center space-x-4 text-sm border-r border-white/20 pr-6 mr-2 relative">
+                    <button onclick="toggleUserMenu()" class="hover:text-pink-200 transition flex items-center space-x-2">
+                        <span>Hola, {{ username }}</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div id="user-menu" class="hidden absolute top-full right-0 mt-2 w-48 glass-panel rounded-lg shadow-lg py-2 z-50">
+                        <a href="{{ url_for('contacto') }}" class="block px-4 py-2 text-sm hover:bg-white/10 transition">💬 Contacto</a>
+                        <a href="/logout" class="block px-4 py-2 text-sm hover:bg-white/10 transition">Salir</a>
+                    </div>
+                </div>
+                {% else %}
+                <div class="hidden md:flex items-center space-x-4 text-sm border-r border-white/20 pr-6 mr-2">
+                    <button onclick="openModal('login')" class="hover:text-pink-200 transition">Log In</button>
+                    <button onclick="openModal('register')"
+                        class="px-4 py-1.5 border border-white/40 rounded-full hover:bg-white hover:text-black transition">Sign
+                        Up</button>
+                </div>
+                {% endif %}
+                <button class="hover:text-pink-200 transition relative" onclick="toggleCart()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                    <span id="cart-count"
+                        class="absolute -top-2 -right-2 bg-pink-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full opacity-0 transition-opacity">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <section class="pt-32 pb-12 px-6 relative z-10">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-12 reveal">
+                <h1 class="text-5xl md:text-7xl mb-4">
+                    Nuestra <i class="text-pink-300">Colección</i>
+                </h1>
+                <p class="text-gray-300 font-light text-lg">
+                    Descubre productos de belleza curados con amor y ciencia
+                </p>
+            </div>
+
+            <!-- Barra de búsqueda -->
+            <div class="max-w-2xl mx-auto mb-12 reveal">
+                <div class="relative">
+                    <input type="text" id="search-input" placeholder="Buscar productos..." 
+                        class="w-full input-glass px-6 py-4 rounded-full pl-14 text-lg">
+                    <svg class="absolute left-5 top-1/2 transform -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Marcas destacadas -->
+            <div class="mb-16 reveal">
+                <h2 class="text-3xl md:text-4xl mb-8 text-center">Explora por <span class="text-pink-300">Marca</span></h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    {% for marca in marcas %}
+                    <a href="/coleccion/marca/{{ marca.id }}" 
+                        class="brand-card glass-panel p-8 rounded-2xl text-center hover:scale-105 transition-all duration-300 group">
+                        <div class="mb-4 flex items-center justify-center h-20">
+                            {% if marca.logo_url %}
+                            <img src="{{ url_for('static', filename=marca.logo_url) }}" alt="{{ marca.nombre }}" class="max-h-full max-w-full object-contain">
+                            {% else %}
+                            <span class="text-4xl font-serif text-pink-300">{{ marca.nombre[0] }}</span>
+                            {% endif %}
+                        </div>
+                        <h3 class="text-xl font-serif mb-2 group-hover:text-pink-300 transition-colors">{{ marca.nombre }}</h3>
+                        <p class="text-sm text-gray-400">{{ marca.productos_count }} productos</p>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Filtros y categorías -->
+            <div class="flex flex-col md:flex-row gap-8 mb-12">
+                <!-- Sidebar de filtros -->
+                <div class="md:w-64 space-y-6">
+                    <div class="glass-panel p-6 rounded-2xl reveal">
+                        <h3 class="text-xl font-serif mb-4">Categorías</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center cursor-pointer group">
+                                <input type="checkbox" class="category-filter mr-3 accent-pink-400" value="all" checked>
+                                <span class="text-sm group-hover:text-pink-300 transition-colors">Todos</span>
+                            </label>
+                            {% for categoria in categorias %}
+                            <label class="flex items-center cursor-pointer group">
+                                <input type="checkbox" class="category-filter mr-3 accent-pink-400" value="{{ categoria.id }}">
+                                <span class="text-sm group-hover:text-pink-300 transition-colors">{{ categoria.nombre }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-6 rounded-2xl reveal">
+                        <h3 class="text-xl font-serif mb-4">Rango de Precio</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-xs text-gray-400 mb-2 block">Mínimo</label>
+                                <input type="number" id="price-min" placeholder="$0" class="w-full input-glass px-4 py-2 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400 mb-2 block">Máximo</label>
+                                <input type="number" id="price-max" placeholder="$1000" class="w-full input-glass px-4 py-2 rounded-lg">
+                            </div>
+                            <button onclick="applyFilters()" class="w-full btn-glow text-black font-bold py-2 rounded-lg text-sm">
+                                Aplicar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-6 rounded-2xl reveal">
+                        <h3 class="text-xl font-serif mb-4">Ordenar por</h3>
+                        <select id="sort-select" class="w-full input-glass px-4 py-2 rounded-lg text-sm">
+                            <option value="newest">Más recientes</option>
+                            <option value="price-asc">Precio: Menor a Mayor</option>
+                            <option value="price-desc">Precio: Mayor a Menor</option>
+                            <option value="name">Nombre A-Z</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Grid de productos -->
+                <div class="flex-1">
+                    <div class="flex justify-between items-center mb-6">
+                        <p class="text-gray-400 text-sm"><span id="product-count">0</span> productos encontrados</p>
+                        <button onclick="clearFilters()" class="text-pink-300 text-sm hover:text-white transition-colors">
+                            Limpiar filtros
+                        </button>
+                    </div>
+                    
+                    <!-- Loading indicator -->
+                    <div id="loading-products" class="text-center py-20">
+                        <div class="inline-block w-12 h-12 border-4 border-pink-500/30 border-t-pink-500 rounded-full animate-spin mb-4"></div>
+                        <p class="text-gray-400">Cargando productos...</p>
+                    </div>
+
+                    <div id="products-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 hidden">
+                        <!-- Los productos se cargarán dinámicamente -->
+                    </div>
+
+                    <div id="no-results" class="hidden text-center py-20">
+                        <svg class="mx-auto mb-4 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.35-4.35"></path>
+                        </svg>
+                        <p class="text-gray-400 text-lg">No se encontraron productos</p>
+                        <p class="text-gray-500 text-sm mt-2">Intenta ajustar tus filtros</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-20 border-t border-white/10 relative z-10 bg-black/40">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-12">
+            <div class="md:col-span-2">
+                <h3 class="text-3xl font-bold mb-4">Blushberry</h3>
+                <p class="text-gray-400 max-w-sm mb-6">Elevando el estándar de la belleza consciente.</p>
+                <div class="flex space-x-4">
+                    <a href="#" class="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center hover:bg-white hover:text-black transition">IG</a>
+                    <a href="#" class="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center hover:bg-white hover:text-black transition">FB</a>
+                </div>
+            </div>
+            <div>
+                <h4 class="font-bold uppercase tracking-widest text-sm mb-6">Explorar</h4>
+                <ul class="space-y-3 text-gray-400 text-sm">
+                    <li><a href="#" class="hover:text-white transition">Skin Care</a></li>
+                    <li><a href="#" class="hover:text-white transition">Cuerpo</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold uppercase tracking-widest text-sm mb-6">Legal</h4>
+                <ul class="space-y-3 text-gray-400 text-sm">
+                    <li><a href="#" class="hover:text-white transition">Política</a></li>
+                    <li><a href="#" class="hover:text-white transition">Términos</a></li>
+                </ul>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal de Producto -->
+    <div id="product-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeProductModal(event)">
+        <div class="glass-panel rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto shadow-2xl transform transition-all duration-300 scale-95 opacity-0" id="product-modal-content" onclick="event.stopPropagation()">
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-0">
+                <!-- Imagen del producto -->
+                <div class="relative md:col-span-2 bg-white/5 p-6 flex items-center justify-center border-b md:border-b-0 md:border-r border-white/10">
+                    <button onclick="closeProductModal()" class="absolute top-3 right-3 w-8 h-8 glass-panel hover:bg-white/20 rounded-full flex items-center justify-center text-white/70 hover:text-white transition-all z-10">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                    <img id="modal-product-image" src="" alt="" class="w-full h-auto max-h-[300px] object-contain rounded-lg">
+                </div>
+
+                <!-- Detalles del producto -->
+                <div class="md:col-span-3 p-6 md:p-8 flex flex-col justify-between">
+                    <div>
+                        <p id="modal-product-brand" class="text-xs uppercase tracking-widest text-pink-300 font-semibold mb-2"></p>
+                        <h2 id="modal-product-name" class="text-2xl md:text-3xl font-serif text-white mb-2"></h2>
+                        <p id="modal-product-category" class="text-sm text-gray-400 mb-2"></p>
+                        <p id="modal-product-seller" class="text-xs text-gray-500 mb-4"></p>
+                        
+                        <div class="mb-6">
+                            <p id="modal-product-description" class="text-gray-300 text-sm leading-relaxed"></p>
+                        </div>
+
+                        <div class="flex items-baseline gap-3 mb-5">
+                            <span id="modal-product-price" class="text-4xl font-bold text-white"></span>
+                            <span class="text-gray-400 text-sm">USD</span>
+                        </div>
+
+                        <div class="mb-5">
+                            <p id="modal-product-stock" class="text-sm"></p>
+                        </div>
+
+                        <!-- Cantidad -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-300 mb-2">Cantidad</label>
+                            <div class="flex items-center gap-3">
+                                <button onclick="decreaseQuantity()" class="w-10 h-10 rounded-full glass-panel hover:bg-white/10 flex items-center justify-center text-white transition-all">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    </svg>
+                                </button>
+                                <input type="number" id="product-quantity" value="1" min="1" class="w-16 text-center text-xl font-bold text-white bg-white/5 border border-white/10 rounded-lg py-2 focus:border-pink-400 focus:outline-none">
+                                <button onclick="increaseQuantity()" class="w-10 h-10 rounded-full glass-panel hover:bg-white/10 flex items-center justify-center text-white transition-all">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones de acción -->
+                    <div class="space-y-2">
+                        <button onclick="addToCartFromModal()" class="w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white py-3 rounded-full font-bold text-sm hover:shadow-xl hover:opacity-90 transition-all duration-300 flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="9" cy="21" r="1"></circle>
+                                <circle cx="20" cy="21" r="1"></circle>
+                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                            </svg>
+                            Añadir al Carrito
+                        </button>
+                        <button onclick="buyNow()" class="w-full glass-panel hover:bg-white/10 text-white py-3 rounded-full font-bold text-sm transition-all duration-300">
+                            Comprar Ahora
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Drawer -->
+    <div id="cart-drawer"
+        class="fixed inset-y-0 right-0 w-full md:w-96 bg-white/95 backdrop-blur-xl shadow-2xl transform translate-x-full transition-transform duration-300 z-50 p-6 text-gray-900">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-2xl font-serif font-bold">Tu Bolsa</h2>
+            <button onclick="toggleCart()" class="text-gray-500 hover:text-black">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div id="cart-items" class="flex-1 overflow-y-auto h-[60vh] space-y-4">
+            <div class="text-center text-gray-400 mt-10">Tu bolsa está vacía.</div>
+        </div>
+        <div class="absolute bottom-0 left-0 w-full p-6 border-t border-gray-200 bg-white/50">
+            <div class="flex justify-between mb-4 font-bold text-lg"><span>Total</span><span
+                    id="cart-total">$0.00</span></div>
+            <button onclick="goToCheckout()"
+                class="block w-full bg-black text-white py-4 rounded-full font-bold hover:bg-gray-800 transition text-center">Checkout</button>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-overlay" onclick="closeAllModals()"
+        class="fixed inset-0 bg-black/60 z-50 hidden backdrop-blur-sm transition-opacity flex items-center justify-center p-4 modal">
+        <div id="login-modal"
+            class="glass-panel p-8 rounded-2xl max-w-md w-full hidden modal-content text-center relative"
+            onclick="event.stopPropagation()">
+            <button onclick="closeAllModals()" class="absolute top-4 right-4 text-white/50 hover:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            <h2 class="text-3xl font-serif mb-2">Bienvenida</h2>
+            <p class="text-sm text-gray-300 mb-8">Inicia sesión para continuar tu ritual.</p>
+            <form id="login-form" class="space-y-6 text-left" onsubmit="handleLogin(event)">
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Usuario</label>
+                    <input type="text" id="login-username" name="username"
+                        class="w-full input-glass px-4 py-3 rounded-lg" placeholder="usuario123" required>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Contraseña</label>
+                    <input type="password" id="login-password" name="password"
+                        class="w-full input-glass px-4 py-3 rounded-lg" placeholder="••••••••" required>
+                </div>
+                <button type="submit"
+                    class="w-full btn-glow text-black font-bold py-3 rounded-lg mt-4">Ingresar</button>
+            </form>
+            <p class="mt-6 text-sm text-gray-400">¿No tienes cuenta? <button onclick="switchModal('register')"
+                    class="text-pink-300 hover:text-white underline underline-offset-2">Regístrate</button></p>
+        </div>
+
+        <div id="register-modal"
+            class="glass-panel p-8 rounded-2xl max-w-2xl w-full hidden modal-content text-center relative overflow-y-auto max-h-[90vh]"
+            onclick="event.stopPropagation()">
+            <button onclick="closeAllModals()" class="absolute top-4 right-4 text-white/50 hover:text-white z-10">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            <h2 class="text-3xl font-serif mb-2">Únete a Lumina</h2>
+            <p class="text-sm text-gray-300 mb-8">Beneficios exclusivos y acceso anticipado.</p>
+            <form id="register-form" class="space-y-4 text-left" onsubmit="handleRegister(event)">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Nombre</label>
+                        <input type="text" id="cf-name" name="name" class="w-full input-glass px-4 py-3 rounded-lg"
+                            placeholder="Maria..." required maxlength="50">
+                    </div>
+                    <div>
+                        <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Apellido</label>
+                        <input type="text" id="cf-lastname" name="lastname"
+                            class="w-full input-glass px-4 py-3 rounded-lg" placeholder="García..." required
+                            maxlength="50">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Usuario</label>
+                    <input type="text" id="cf-username" name="username" class="w-full input-glass px-4 py-3 rounded-lg"
+                        placeholder="usuario123" required maxlength="25">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Email</label>
+                    <input type="email" id="cf-email" name="email" class="w-full input-glass px-4 py-3 rounded-lg"
+                        placeholder="tu@email.com" required maxlength="100">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">Contraseña</label>
+                    <input type="password" id="cf-password" name="password"
+                        class="w-full input-glass px-4 py-3 rounded-lg" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="w-full btn-glow text-black font-bold py-3 rounded-lg mt-4">Crear
+                    Cuenta</button>
+            </form>
+            <p class="mt-6 text-sm text-gray-400">¿Ya tienes cuenta? <button onclick="switchModal('login')"
+                    class="text-pink-300 hover:text-white underline underline-offset-2">Inicia Sesión</button></p>
+        </div>
+    </div>
+
+    <div id="overlay" onclick="toggleCart()"
+        class="fixed inset-0 bg-black/50 z-40 hidden backdrop-blur-sm transition-opacity"></div>
+
+    <script src="{{ url_for('static', filename='js/modals.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/coleccion.js') }}"></script>
+</body>
+
+</html>

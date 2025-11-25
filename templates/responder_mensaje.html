@@ -1,0 +1,266 @@
+<!-- @ts-nocheck -->
+<!-- eslint-disable -->
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Responder Mensaje | Blushberry</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              serif: ["Playfair Display", "serif"],
+            },
+            colors: {
+              glass: "rgba(255, 255, 255, 0.05)",
+              glassHover: "rgba(255, 255, 255, 0.1)",
+              glassBorder: "rgba(255, 255, 255, 0.1)",
+              accent: "#d8a48f",
+              pinkGlow: "#ff9a9e",
+            },
+          },
+        },
+      };
+    </script>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard.css') }}"
+    />
+  </head>
+  <body class="min-h-screen p-4 md:p-8">
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="max-w-5xl mx-auto relative z-10">
+      <!-- Back Button -->
+      <a
+        href="{{ url_for('admin_mensajes' if rol == 'admin' else 'seller_mensajes') }}"
+        class="inline-flex items-center text-gray-400 hover:text-white mb-6 transition"
+      >
+        <i data-lucide="arrow-left" class="w-4 h-4 mr-2"></i>
+        Volver a mensajes
+      </a>
+
+      <!-- Mensaje Original -->
+      <div class="glass-panel rounded-xl p-8 mb-6">
+        <div class="flex items-start justify-between mb-6">
+          <div class="flex-1">
+            <h1 class="text-2xl font-serif mb-4">{{ mensaje.asunto }}</h1>
+
+            <div
+              class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-400 mb-4"
+            >
+              <div>
+                <p>
+                  <strong class="text-gray-300">De:</strong> {{ mensaje.nombre
+                  }}
+                </p>
+                <p>
+                  <strong class="text-gray-300">Email:</strong> {{ mensaje.email
+                  }}
+                </p>
+                <p>
+                  <strong class="text-gray-300">Usuario:</strong> {{
+                  mensaje.usuario_nombre or 'Anónimo' }}
+                </p>
+              </div>
+              <div>
+                <p>
+                  <strong class="text-gray-300">Fecha:</strong> {{
+                  mensaje.fecha_envio.strftime('%d/%m/%Y %H:%M') }}
+                </p>
+                {% if mensaje.tipo_contacto == 'vendedor' %}
+                <p>
+                  <strong class="text-gray-300">Vendedor:</strong> {{
+                  mensaje.nombre_negocio or mensaje.vendedor_nombre }}
+                </p>
+                <p>
+                  <strong class="text-gray-300">Pedido:</strong> #{{
+                  mensaje.pedido_id }}
+                </p>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="flex gap-2">
+              <span
+                class="badge-{{ mensaje.estado }} px-3 py-1 rounded-full text-xs font-semibold"
+              >
+                {{ mensaje.estado|upper }}
+              </span>
+              <span
+                class="badge-{{ mensaje.tipo_contacto }} px-3 py-1 rounded-full text-xs font-semibold"
+              >
+                {{ mensaje.tipo_contacto|upper }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white/5 rounded-lg p-6">
+          <p class="text-sm font-medium text-gray-300 mb-2">Mensaje:</p>
+          <p class="text-gray-300 leading-relaxed">{{ mensaje.mensaje }}</p>
+        </div>
+      </div>
+
+      <!-- Respuestas -->
+      <div class="glass-panel rounded-xl p-8 mb-6">
+        <h2 class="text-xl font-serif mb-6">
+          Respuestas ({{ respuestas|length }})
+        </h2>
+
+        {% if respuestas %}
+        <div class="space-y-4">
+          {% for respuesta in respuestas %}
+          <div class="bg-white/5 rounded-lg p-6 border-l-4 border-pink-500">
+            <div class="flex justify-between items-start mb-3">
+              <div>
+                <span class="font-semibold text-pink-300">
+                  {{ respuesta.respondido_por_nombre }}
+                </span>
+                <span class="text-xs text-gray-500 ml-2">
+                  ({{ respuesta.respondido_por_rol|upper }})
+                </span>
+              </div>
+              <span class="text-xs text-gray-500">
+                {{ respuesta.fecha_respuesta.strftime('%d/%m/%Y %H:%M') }}
+              </span>
+            </div>
+            <p class="text-gray-300 leading-relaxed">
+              {{ respuesta.respuesta }}
+            </p>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-8 text-gray-500">
+          <i
+            data-lucide="message-square"
+            class="w-12 h-12 mx-auto mb-3 opacity-50"
+          ></i>
+          <p>No hay respuestas aún. Sé el primero en responder.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Formulario de Respuesta -->
+      {% if mensaje.estado != 'cerrado' %}
+      <div class="glass-panel rounded-xl p-8">
+        <h2 class="text-xl font-serif mb-6">Enviar Respuesta</h2>
+
+        <form
+          id="reply-form"
+          method="POST"
+          action="{{ url_for('responder_mensaje', mensaje_id=mensaje.id) }}"
+        >
+          <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-300 mb-2"
+              >Tu respuesta *</label
+            >
+            <textarea
+              id="respuesta"
+              name="respuesta"
+              required
+              maxlength="2000"
+              rows="6"
+              class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-500 transition resize-none"
+              placeholder="Escribe tu respuesta aquí..."
+            ></textarea>
+            <div class="text-right text-xs text-gray-500 mt-1">
+              <span id="char-count">0</span> / 2000 caracteres
+            </div>
+          </div>
+
+          <div class="flex gap-3">
+            <button
+              type="submit"
+              class="px-6 py-3 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-lg font-medium hover:opacity-90 transition"
+            >
+              Enviar Respuesta
+            </button>
+            <button
+              type="button"
+              onclick="cerrarMensaje({{ mensaje.id }})"
+              class="px-6 py-3 bg-white/5 border border-white/10 text-white rounded-lg font-medium hover:bg-white/10 transition"
+            >
+              Marcar como Cerrado
+            </button>
+          </div>
+        </form>
+      </div>
+      {% else %}
+      <div class="glass-panel rounded-xl p-8 text-center">
+        <i data-lucide="lock" class="w-12 h-12 mx-auto mb-3 text-gray-600"></i>
+        <p class="text-gray-400">
+          Este mensaje ha sido cerrado. No se pueden agregar más respuestas.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+    <!-- Pasar datos de Flask a JavaScript -->
+    <script>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+          window.flashMessages = [
+              {% for category, message in messages %}
+              {
+                  category: '{{ category }}',
+                  message: '{{ message }}'
+              }{{ "," if not loop.last else "" }}
+              {% endfor %}
+          ];
+          {% endif %}
+      {% endwith %}
+    </script>
+
+    <!-- Lógica de responder mensaje -->
+    <script src="{{ url_for('static', filename='js/responder_mensaje.js') }}"></script>
+
+    <style>
+      .badge-pendiente {
+        background: rgba(255, 193, 7, 0.2);
+        color: #ffc107;
+      }
+      .badge-respondido {
+        background: rgba(40, 167, 69, 0.2);
+        color: #28a745;
+      }
+      .badge-cerrado {
+        background: rgba(108, 117, 125, 0.2);
+        color: #6c757d;
+      }
+      .badge-admin {
+        background: rgba(23, 162, 184, 0.2);
+        color: #17a2b8;
+      }
+      .badge-vendedor {
+        background: rgba(220, 53, 69, 0.2);
+        color: #dc3545;
+      }
+    </style>
+  </body>
+</html>

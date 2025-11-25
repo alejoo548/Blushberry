@@ -1,0 +1,41 @@
+/* Estilos personalizados para Dropify */
+.dropify-wrapper {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 2px dashed rgba(255, 255, 255, 0.2) !important;
+    border-radius: 12px !important;
+    height: 200px !important;
+    transition: all 0.3s ease !important;
+}
+
+.dropify-wrapper:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(216, 164, 143, 0.5) !important;
+}
+
+.dropify-wrapper .dropify-message span.file-icon {
+    color: rgba(255, 255, 255, 0.3) !important;
+    font-size: 40px !important;
+}
+
+.dropify-wrapper .dropify-message p {
+    color: rgba(255, 255, 255, 0.6) !important;
+    font-size: 14px !important;
+    margin: 10px 0 0 0 !important;
+}
+
+.dropify-wrapper.has-preview .dropify-render img {
+    max-height: 180px !important;
+}
+
+.dropify-wrapper .dropify-clear {
+    background: rgba(239, 68, 68, 0.2) !important;
+    color: #ef4444 !important;
+    border: 1px solid rgba(239, 68, 68, 0.3) !important;
+    border-radius: 6px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+}
+
+.dropify-wrapper .dropify-clear:hover {
+    background: rgba(239, 68, 68, 0.3) !important;
+}

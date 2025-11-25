@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contacto | Blushberry</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        glass: 'rgba(255, 255, 255, 0.1)',
+                        glassBorder: 'rgba(255, 255, 255, 0.2)',
+                        darkText: '#1a1a1a',
+                        accent: '#d8a48f',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="antialiased">
+
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- NAVBAR -->
+    <nav class="fixed w-full z-40 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="/" class="brand-logo text-3xl font-bold tracking-wider text-white drop-shadow-lg">Blushberry</a>
+
+            <div class="hidden md:flex space-x-8 text-sm font-light tracking-widest uppercase">
+                <a href="/coleccion" class="hover:text-pink-200 transition-colors">Catalogo</a>
+                <a href="/#filosofia" class="hover:text-pink-200 transition-colors">Nuevas Entradas</a>
+                <a href="/#testimonios" class="hover:text-pink-200 transition-colors">Ofertas</a>
+            </div>
+
+            <div class="flex items-center space-x-6">
+                <div class="hidden md:flex items-center space-x-4 text-sm border-r border-white/20 pr-6 mr-2 relative">
+                    <button onclick="toggleUserMenu()" class="hover:text-pink-200 transition flex items-center space-x-2">
+                        <span>Hola, {{ username }}</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div id="user-menu" class="hidden absolute top-full right-0 mt-2 w-48 glass-panel rounded-lg shadow-lg py-2 z-50">
+                        <a href="{{ url_for('contacto') }}" class="block px-4 py-2 text-sm hover:bg-white/10 transition">💬 Contacto</a>
+                        <a href="/logout" class="block px-4 py-2 text-sm hover:bg-white/10 transition">Salir</a>
+                    </div>
+                </div>
+                <button class="hover:text-pink-200 transition relative" onclick="toggleCart()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                    <span id="cart-count" class="absolute -top-2 -right-2 bg-pink-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full opacity-0 transition-opacity">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- FORMULARIO DE CONTACTO -->
+    <section class="min-h-screen flex items-center justify-center px-4 pt-24 pb-12">
+        <div class="glass-panel p-8 md:p-12 rounded-2xl max-w-3xl w-full">
+            
+            <!-- Header -->
+            <div class="text-center mb-10">
+                <span class="uppercase tracking-[0.5em] text-xs mb-4 block text-pink-200">Estamos aquí para ti</span>
+                <h1 class="text-4xl md:text-5xl mb-4 font-serif">
+                    <i class="text-pink-300">Contáctanos</i>
+                </h1>
+                <p class="text-gray-300 font-light">¿Tienes alguna pregunta o problema? Estamos aquí para ayudarte</p>
+            </div>
+
+            <!-- Formulario -->
+            <form id="contact-form" method="POST" action="{{ url_for('contacto') }}">
+                
+                <!-- Selector de tipo de contacto -->
+                <div class="mb-8">
+                    <label class="block text-sm font-light tracking-wider uppercase mb-4 text-gray-300">Tipo de Contacto</label>
+                    <div class="grid grid-cols-1 {% if pedidos_usuario %}md:grid-cols-2{% endif %} gap-4">
+                        
+                        <!-- Opción Admin -->
+                        <label class="contact-option active cursor-pointer">
+                            <input type="radio" name="tipo_contacto" value="admin" checked class="hidden">
+                            <div class="glass-panel p-6 rounded-xl border-2 border-white/20 hover:border-pink-300 transition-all duration-300">
+                                <div class="flex items-center mb-3">
+                                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400/20 to-blue-600/20 flex items-center justify-center mr-4">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-300">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                        </svg>
+                                    </div>
+                                    <h3 class="font-serif text-lg">Soporte General</h3>
+                                </div>
+                                <p class="text-sm text-gray-400 font-light">Contacta al equipo de administración</p>
+                            </div>
+                        </label>
+
+                        <!-- Opción Vendedor -->
+                        {% if pedidos_usuario %}
+                        <label class="contact-option cursor-pointer">
+                            <input type="radio" name="tipo_contacto" value="vendedor" class="hidden">
+                            <div class="glass-panel p-6 rounded-xl border-2 border-white/20 hover:border-pink-300 transition-all duration-300">
+                                <div class="flex items-center mb-3">
+                                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-400/20 to-purple-600/20 flex items-center justify-center mr-4">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-purple-300">
+                                            <circle cx="9" cy="21" r="1"></circle>
+                                            <circle cx="20" cy="21" r="1"></circle>
+                                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                                        </svg>
+                                    </div>
+                                    <h3 class="font-serif text-lg">Problema con Pedido</h3>
+                                </div>
+                                <p class="text-sm text-gray-400 font-light">Contacta al vendedor de tu compra</p>
+                            </div>
+                        </label>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Selector de pedido -->
+                {% if pedidos_usuario %}
+                <div id="pedido-selector" class="mb-6 hidden">
+                    <label class="block text-sm font-light tracking-wider uppercase mb-2 text-gray-300">Selecciona tu pedido *</label>
+                    <select name="pedido_id" id="pedido_id" class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-300 transition font-light">
+                        <option value="">-- Selecciona un pedido --</option>
+                        {% for pedido in pedidos_usuario %}
+                        <option value="{{ pedido.pedido_id }}" data-vendedor="{{ pedido.vendedor_id }}">
+                            Pedido #{{ pedido.pedido_id }} - {{ pedido.nombre_negocio or pedido.vendedor_nombre }} 
+                            ({{ pedido.fecha_creacion.strftime('%d/%m/%Y') }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <input type="hidden" name="vendedor_id" id="vendedor_id">
+                </div>
+                {% endif %}
+
+                <!-- Campos del formulario -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label class="block text-sm font-light tracking-wider uppercase mb-2 text-gray-300">Nombre *</label>
+                        <input type="text" id="nombre" name="nombre" required maxlength="100"
+                            class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-300 transition font-light"
+                            placeholder="Tu nombre completo">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-light tracking-wider uppercase mb-2 text-gray-300">Email *</label>
+                        <input type="email" id="email" name="email" required maxlength="150"
+                            class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-300 transition font-light"
+                            placeholder="tu@email.com">
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-light tracking-wider uppercase mb-2 text-gray-300">Asunto *</label>
+                    <input type="text" id="asunto" name="asunto" required maxlength="200"
+                        class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-300 transition font-light"
+                        placeholder="¿En qué podemos ayudarte?">
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-light tracking-wider uppercase mb-2 text-gray-300">Mensaje *</label>
+                    <textarea id="mensaje" name="mensaje" required maxlength="1000" rows="6"
+                        class="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-pink-300 transition resize-none font-light"
+                        placeholder="Describe tu consulta o problema..."></textarea>
+                    <div class="text-right text-xs text-gray-500 mt-1 font-light">
+                        <span id="char-count">0</span> / 1000 caracteres
+                    </div>
+                </div>
+
+                <!-- Botones -->
+                <div class="flex gap-4">
+                    <button type="submit"
+                        class="flex-1 btn-glow text-gray-900 px-8 py-4 rounded-full font-bold uppercase tracking-wider shadow-lg transform hover:scale-105 transition-transform">
+                        Enviar Mensaje
+                    </button>
+                    <a href="{{ url_for('home') }}"
+                        class="px-8 py-4 border border-white/40 rounded-full hover:bg-white hover:text-black transition text-center font-bold uppercase tracking-wider">
+                        Cancelar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/modals.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+    <script>
+        // Mostrar alerta si hay mensaje del servidor
+        {% if msg %}
+        document.addEventListener('DOMContentLoaded', function() {
+            Swal.fire({
+                icon: '{{ icon_type }}',
+                title: '{{ icon_type }}' === 'success' ? '¡Éxito!' : 'Error',
+                text: '{{ msg }}',
+                confirmButtonColor: '#d8a48f',
+                confirmButtonText: 'Entendido'
+            }).then(() => {
+                {% if icon_type == 'success' %}
+                // Limpiar el formulario después de éxito
+                document.getElementById('contact-form').reset();
+                document.getElementById('char-count').textContent = '0';
+                {% endif %}
+            });
+        });
+        {% endif %}
+
+        // Contador de caracteres
+        const mensajeInput = document.getElementById('mensaje');
+        const charCount = document.getElementById('char-count');
+        
+        mensajeInput.addEventListener('input', function() {
+            charCount.textContent = this.value.length;
+        });
+
+        // Toggle user menu
+        function toggleUserMenu() {
+            const menu = document.getElementById('user-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Close menu when clicking outside
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('user-menu');
+            const button = event.target.closest('button[onclick="toggleUserMenu()"]');
+            if (!button && !menu.contains(event.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        // Manejo de tipo de contacto
+        document.querySelectorAll('.contact-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.contact-option').forEach(opt => {
+                    opt.classList.remove('active');
+                    opt.querySelector('.glass-panel').classList.remove('border-pink-300', 'bg-white/10');
+                    opt.querySelector('.glass-panel').classList.add('border-white/20');
+                });
+                
+                this.classList.add('active');
+                this.querySelector('.glass-panel').classList.add('border-pink-300', 'bg-white/10');
+                this.querySelector('.glass-panel').classList.remove('border-white/20');
+                
+                const radio = this.querySelector('input[type="radio"]');
+                radio.checked = true;
+                
+                const pedidoSelector = document.getElementById('pedido-selector');
+                if (pedidoSelector) {
+                    if (radio.value === 'vendedor') {
+                        pedidoSelector.classList.remove('hidden');
+                        document.getElementById('pedido_id').required = true;
+                    } else {
+                        pedidoSelector.classList.add('hidden');
+                        document.getElementById('pedido_id').required = false;
+                    }
+                }
+            });
+        });
+
+        // Actualizar vendedor_id cuando se selecciona un pedido
+        const pedidoSelect = document.getElementById('pedido_id');
+        if (pedidoSelect) {
+            pedidoSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const vendedorId = selectedOption.getAttribute('data-vendedor');
+                document.getElementById('vendedor_id').value = vendedorId || '';
+            });
+        }
+
+        // Validación y envío del formulario
+        document.getElementById('contact-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const nombre = document.getElementById('nombre').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const asunto = document.getElementById('asunto').value.trim();
+            const mensaje = document.getElementById('mensaje').value.trim();
+            const tipoContacto = document.querySelector('input[name="tipo_contacto"]:checked').value;
+
+            // Validaciones
+            const regexText = /^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s.,'!()\-¿?]+$/;
+            const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+            if (!nombre || !email || !asunto || !mensaje) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Campos Vacíos',
+                    text: 'Por favor completa todos los campos requeridos.',
+                    confirmButtonColor: '#d8a48f'
+                });
+                return;
+            }
+
+            if (!regexText.test(nombre)) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error de Validación',
+                    text: 'El nombre contiene caracteres inválidos.',
+                    confirmButtonColor: '#d8a48f'
+                });
+                return;
+            }
+
+            if (!emailRegex.test(email)) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error de Validación',
+                    text: 'El email no es válido.',
+                    confirmButtonColor: '#d8a48f'
+                });
+                return;
+            }
+
+            if (!regexText.test(asunto)) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error de Validación',
+                    text: 'El asunto contiene caracteres inválidos.',
+                    confirmButtonColor: '#d8a48f'
+                });
+                return;
+            }
+
+            if (tipoContacto === 'vendedor') {
+                const pedidoId = document.getElementById('pedido_id')?.value;
+                if (!pedidoId) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Pedido Requerido',
+                        text: 'Debes seleccionar un pedido para contactar al vendedor.',
+                        confirmButtonColor: '#d8a48f'
+                    });
+                    return;
+                }
+            }
+
+            // Enviar formulario
+            this.submit();
+        });
+    </script>
+</body>
+</html>
